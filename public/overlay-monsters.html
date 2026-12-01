@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overlay โมจิหิมะ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* overlay พื้นโปร่งใส ใส่ใน OBS / LIVE Studio ขนาด 1080 x 1080 */
+      :root {
+        --pink: #ff6fa3;
+        --pink-deep: #e24c86;
+        --plum: #3b2a4a;
+        --plum-soft: #6b5a7a;
+        --cream: #fff8fb;
+        --butter: #ffd66b;
+        --gold-a: #ffe08a;
+        --gold-b: #f3b33d;
+        --ms: 10vmin; /* ขนาดตัวละคร */
+        --font: "Mitr", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--font);
+        color: var(--plum);
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+      .fade {
+        transition:
+          opacity 0.45s ease,
+          transform 0.45s ease;
+      }
+      .gone {
+        opacity: 0 !important;
+        pointer-events: none;
+      }
+
+      /* ---------- ลานตัวละคร (วาดบน canvas ผืนเดียว เพื่อไม่ให้แลค) ---------- */
+      canvas#field {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .more {
+        position: absolute;
+        right: 3vmin;
+        bottom: 2.5vmin;
+        background: rgba(43, 30, 58, 0.72);
+        color: #fff;
+        border-radius: 99px;
+        padding: 0.4vmin 2vmin;
+        font-size: 2.2vmin;
+        z-index: 2;
+      }
+
+      /* ---------- การ์ดสถานะมุมซ้ายบน ---------- */
+      .status {
+        position: absolute;
+        left: 3.5vmin;
+        top: 3.5vmin;
+        width: min(50vmin, 560px);
+        background: var(--cream);
+        border-radius: 3vmin;
+        padding: 2.4vmin 3vmin;
+        box-shadow:
+          0 1vmin 2.6vmin rgba(59, 42, 74, 0.28),
+          inset 0 -0.6vmin 0 rgba(255, 111, 163, 0.18);
+      }
+      .how {
+        margin: 0;
+        font-size: 2.4vmin;
+        color: var(--plum-soft);
+      }
+      .cmd {
+        font-size: 4.6vmin;
+        font-weight: 600;
+        line-height: 1.25;
+        margin: 0.3vmin 0 1vmin;
+      }
+      .cmd .kw {
+        background: var(--pink);
+        color: #fff;
+        border-radius: 1.4vmin;
+        padding: 0 1.4vmin;
+        display: inline-block;
+        transform: rotate(-2deg);
+        box-shadow: 0 0.45vmin 0 var(--pink-deep);
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 2vmin;
+        flex-wrap: wrap;
+        font-size: 2.5vmin;
+      }
+      .meta b {
+        font-size: 4.4vmin;
+        font-weight: 600;
+        color: var(--pink-deep);
+        font-variant-numeric: tabular-nums;
+      }
+      .timer {
+        background: var(--plum);
+        color: var(--butter);
+        border-radius: 99px;
+        padding: 0.2vmin 1.8vmin;
+        font-variant-numeric: tabular-nums;
+      }
+      .timer:empty {
+        display: none;
+      }
+      .proof {
+        margin-top: 1vmin;
+        font-size: 1.9vmin;
+        color: var(--plum-soft);
+      }
+      .proof code {
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .proof .test {
+        color: var(--pink-deep);
+      }
+
+      /* ---------- ตอนจับรางวัล ---------- */
+      .banner {
+        position: absolute;
+        left: 50%;
+        top: 5vmin;
+        transform: translateX(-50%);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        gap: 1.6vmin;
+        background: var(--cream);
+        border-radius: 99px;
+        padding: 1.2vmin 3.2vmin 1.2vmin 1.2vmin;
+        box-shadow: 0 1vmin 2.4vmin rgba(59, 42, 74, 0.3);
+        white-space: nowrap;
+      }
+      .banner.gone {
+        transform: translate(-50%, -3vmin);
+      }
+      .ptag {
+        background: var(--pink);
+        color: #fff;
+        font-weight: 600;
+        border-radius: 99px;
+        padding: 0.4vmin 2.4vmin;
+        font-size: 3.6vmin;
+      }
+      .ptag.gold {
+        background: linear-gradient(135deg, var(--gold-a), var(--gold-b));
+        color: var(--plum);
+      }
+      .btext {
+        font-size: 3.6vmin;
+        font-weight: 500;
+      }
+      .big {
+        position: absolute;
+        left: 50%;
+        top: 36%;
+        transform: translate(-50%, -50%);
+        z-index: 1000;
+        font-size: 20vmin;
+        font-weight: 600;
+        color: #fff;
+        -webkit-text-stroke: 1.2vmin var(--plum);
+        paint-order: stroke fill;
+        text-shadow: 0 1.4vmin 0 rgba(59, 42, 74, 0.35);
+      }
+      .big.pop {
+        animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      @keyframes pop {
+        from {
+          transform: translate(-50%, -50%) scale(0.4);
+          opacity: 0;
+        }
+      }
+
+      .reveal {
+        position: absolute;
+        left: 50%;
+        top: 32%;
+        transform: translate(-50%, -50%);
+        z-index: 960;
+        width: min(74vmin, 800px);
+        display: grid;
+        place-items: center;
+      }
+      .rays {
+        position: absolute;
+        width: 130%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 214, 107, 0.55) 0deg 10deg,
+          rgba(255, 214, 107, 0) 10deg 22deg
+        );
+        -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
+        mask: radial-gradient(circle, #000 20%, transparent 68%);
+        animation: spin 14s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .card {
+        position: relative;
+        width: 100%;
+        background: var(--cream);
+        border-radius: 4vmin;
+        padding: 4.6vmin 4.6vmin 3.6vmin;
+        text-align: center;
+        box-shadow:
+          0 0 0 1vmin #fff,
+          0 0 0 1.8vmin var(--pink),
+          0 2.4vmin 5vmin rgba(59, 42, 74, 0.4);
+      }
+      .card.gold {
+        box-shadow:
+          0 0 0 1vmin #fff,
+          0 0 0 1.8vmin var(--gold-b),
+          0 2.4vmin 5vmin rgba(59, 42, 74, 0.4),
+          0 0 8vmin rgba(255, 214, 107, 0.7);
+      }
+      .card .ptag {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translate(-50%, -55%) rotate(-3deg);
+        font-size: 4.2vmin;
+        padding: 0.6vmin 4vmin;
+        white-space: nowrap;
+        box-shadow: 0 0.6vmin 0 var(--pink-deep);
+      }
+      .card .ptag.gold {
+        box-shadow: 0 0.6vmin 0 #c98a1c;
+      }
+      .clabel {
+        margin: 0;
+        font-size: 3vmin;
+        color: var(--plum-soft);
+      }
+      .cname {
+        font-size: 8.4vmin;
+        font-weight: 600;
+        line-height: 1.25;
+        margin: 0.4vmin 0;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .cwho {
+        margin: 0;
+        font-size: 3.2vmin;
+        color: var(--pink-deep);
+      }
+      .cpool {
+        margin: 1.2vmin 0 0;
+        font-size: 2.2vmin;
+        color: var(--plum-soft);
+      }
+      .reveal.show .card {
+        animation: cardIn 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+      }
+      @keyframes cardIn {
+        from {
+          transform: scale(0.2) rotate(-8deg);
+          opacity: 0;
+        }
+      }
+      canvas#confetti {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 940;
+        pointer-events: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <canvas id="field"></canvas>
+      <div class="more" id="more" hidden></div>
+
+      <div class="status fade gone" id="status">
+        <p class="how" id="how">พิมพ์ในแชทว่า</p>
+        <div class="cmd" id="cmd"></div>
+        <div class="meta">
+          <span><b id="count">0</b> คนเข้าร่วม</span
+          ><span class="timer" id="timer"></span>
+        </div>
+        <div class="proof" id="proof"></div>
+      </div>
+
+      <div class="banner fade gone" id="banner">
+        <span class="ptag" id="bTag"></span
+        ><span class="btext" id="bText"></span>
+      </div>
+      <div class="big" id="big" hidden></div>
+
+      <div class="reveal fade gone" id="reveal">
+        <div class="rays" id="rays"></div>
+        <div class="card" id="card">
+          <span class="ptag" id="cTag"></span>
+          <p class="clabel" id="cLabel">ผู้ได้รับรางวัล</p>
+          <div class="cname" id="cName"></div>
+          <p class="cwho" id="cWho"></p>
+          <p class="cpool" id="cPool"></p>
+        </div>
+      </div>
+      <canvas id="confetti"></canvas>
+    </div>
+
+    <script src="/monsters.js"></script>
+    <script src="/overlay-monsters.js"></script>
+  </body>
+</html>

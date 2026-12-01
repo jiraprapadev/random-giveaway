@@ -1,7 +1,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import path from "node:path";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import {
   TikTokLiveConnection,
@@ -43,6 +43,8 @@ const S = {
   log: [],
   testMode: false,
   proofFile: null,
+  // total = จำนวนรางวัลทั้งหมด (null = ไม่จำกัด), order 'desc' = จับรางวัลเล็กก่อน นับถอยลงไปหารางวัลที่ 1
+  prizes: { total: null, order: "desc" },
   lastDraw: null, // ข้อมูลให้ overlay เล่นแอนิเมชัน
 };
 let conn = null;
@@ -138,15 +140,19 @@ function openEntries({ keyword, minutes }) {
   if (S.closesAt)
     closeTimer = setTimeout(() => {
       try {
-        closeEntries();
+        closeEntries(true);
         broadcast();
       } catch {}
     }, m * 60000);
   addLog("info", `เปิดรับชื่อ คำสั่ง ${kw}`);
 }
 
-function closeEntries() {
+function closeEntries(auto = false) {
   if (S.phase !== "open") throw new Error("ยังไม่ได้เปิดรับชื่อ");
+  if (!auto && S.entries.size === 0)
+    throw new Error(
+      'ยังไม่มีใครเข้าร่วม รอต่อได้เลย หรือกด "เริ่มรอบใหม่" เพื่อยกเลิกรอบนี้',
+    );
   clearTimeout(closeTimer);
   S.phase = "closed";
   S.closedAt = now();
@@ -156,16 +162,42 @@ function closeEntries() {
   addLog("info", `ปิดรับชื่อ ผู้เข้าร่วม ${S.frozen.length} คน`);
 }
 
+// รอบที่ r (1, 2, 3...) แปลงเป็นเลขรางวัลที่จะประกาศ
+function prizeFor(round) {
+  const { total, order } = S.prizes;
+  return total && order === "desc" ? total - round + 1 : round;
+}
+
+function setPrizes({ total, order }) {
+  if (S.winners.length)
+    throw new Error("เริ่มจับรางวัลไปแล้ว เปลี่ยนจำนวนรางวัลไม่ได้");
+  const t = total === "" || total == null ? null : Math.floor(Number(total));
+  if (t !== null && !(t >= 1 && t <= 500))
+    throw new Error("จำนวนรางวัลต้องอยู่ระหว่าง 1 ถึง 500");
+  S.prizes = { total: t, order: order === "asc" ? "asc" : "desc" };
+}
+
 function drawNext() {
   if (S.phase !== "closed") throw new Error("ต้องปิดรับชื่อก่อนจับรางวัล");
+  const { total } = S.prizes;
+  if (total && S.winners.length >= total)
+    throw new Error(`จับครบ ${total} รางวัลแล้ว`);
+  if (total && !S.winners.length && S.frozen.length < total) {
+    throw new Error(
+      `มีผู้เข้าร่วม ${S.frozen.length} คน น้อยกว่าจำนวนรางวัล ${total} รางวัล ให้ลดจำนวนรางวัลเหลือไม่เกิน ${S.frozen.length} ก่อน`,
+    );
+  }
+  // คนที่ได้รางวัลแล้วถูกนำออกจากโถอัตโนมัติ ไม่ต้องลบเอง
   const taken = new Set(S.winners.map((w) => w.uniqueId));
   const pool = S.frozen.filter((e) => !taken.has(e.uniqueId));
   if (!pool.length) throw new Error("ไม่มีรายชื่อเหลือในโถแล้ว");
   const round = S.winners.length + 1;
+  const prize = prizeFor(round);
   const pick = pool[pickIndex(S.seed, S.listHash, round, pool.length)];
   const entry = S.entries.get(pick.uniqueId);
   const winner = {
     round,
+    prize,
     uniqueId: pick.uniqueId,
     ign: pick.ign,
     nickname: entry?.nickname || pick.uniqueId,
@@ -177,14 +209,19 @@ function drawNext() {
     .map((e) => e.ign)
     .sort(() => Math.random() - 0.5)
     .slice(0, 40);
+  const isLast = !!total && round === total;
   S.lastDraw = {
     id: crypto.randomUUID(),
     round,
+    prize,
+    total,
+    isLast,
+    isGrand: prize === 1 && !!total,
     winner,
     reel,
     poolSize: pool.length,
   };
-  addLog("win", `รางวัลที่ ${round}: ${winner.ign} (@${winner.uniqueId})`);
+  addLog("win", `รางวัลที่ ${prize}: ${winner.ign} (@${winner.uniqueId})`);
 }
 
 async function reveal() {
@@ -200,9 +237,11 @@ async function reveal() {
     commitHash: S.commitHash,
     seed: S.seed,
     listHash: S.listHash,
+    prizes: S.prizes,
     entries: S.frozen,
-    winners: S.winners.map(({ round, uniqueId, ign }) => ({
+    winners: S.winners.map(({ round, prize, uniqueId, ign }) => ({
       round,
+      prize,
       uniqueId,
       ign,
     })),
@@ -219,6 +258,30 @@ async function reveal() {
   );
   S.proofFile = `results/${name}`;
   addLog("info", `เปิดเผย seed แล้ว บันทึกไฟล์ ${S.proofFile}`);
+}
+
+async function saveCancelled() {
+  const record = {
+    tool: "tiktok-join-giveaway 1.0",
+    status: "cancelled",
+    live: S.live.username,
+    keyword: S.keyword,
+    openedAt: S.openedAt,
+    closedAt: S.closedAt,
+    cancelledAt: now(),
+    commitHash: S.commitHash,
+    seed: S.seed,
+    entries: canonicalList([...S.entries.values()]),
+    removed: S.removed,
+    testMode: S.testMode,
+  };
+  await mkdir(path.join(DIR, "results"), { recursive: true });
+  const name = `cancelled-${record.cancelledAt.replace(/[:.]/g, "-")}.json`;
+  await writeFile(
+    path.join(DIR, "results", name),
+    JSON.stringify(record, null, 2),
+  );
+  console.log(`ยกเลิกรอบ บันทึกไว้ที่ results/${name}`);
 }
 
 function removeEntry({ uniqueId, reason }) {
@@ -328,6 +391,11 @@ function snapshot() {
     testMode: S.testMode,
     proofFile: S.proofFile,
     lastDraw: S.lastDraw,
+    prizes: S.prizes,
+    nextPrize:
+      S.prizes.total && S.winners.length >= S.prizes.total
+        ? null
+        : prizeFor(S.winners.length + 1),
     remaining:
       S.phase === "closed" || S.phase === "revealed"
         ? S.frozen.length - S.winners.length
@@ -352,15 +420,21 @@ const ACTIONS = {
     S.live.status = "offline";
   },
   "/api/open": openEntries,
-  "/api/close": closeEntries,
+  "/api/close": () => closeEntries(false),
   "/api/draw": drawNext,
+  "/api/prizes": setPrizes,
   "/api/reveal": reveal,
   "/api/remove": removeEntry,
   "/api/test-add": testAdd,
   "/api/test-chat": testChat,
-  "/api/reset": () => {
-    if (S.phase === "closed")
-      throw new Error("กดเปิดเผยผลก่อน เพื่อเก็บหลักฐานของรอบนี้");
+  "/api/reset": async () => {
+    if (S.phase === "closed" && S.winners.length)
+      throw new Error(
+        "จับรางวัลไปแล้ว กดเปิดเผยผลก่อน เพื่อเก็บหลักฐานของรอบนี้",
+      );
+    // ยกเลิกรอบที่มีผู้เข้าร่วมแต่ยังไม่ได้จับ: บันทึกไว้เป็นหลักฐานว่ารอบนี้ถูกยกเลิก
+    if ((S.phase === "open" || S.phase === "closed") && S.entries.size)
+      await saveCancelled();
     clearTimeout(closeTimer);
     Object.assign(S, {
       phase: "idle",
@@ -379,7 +453,18 @@ const ACTIONS = {
     });
   },
 };
-const PAGES = { "/": "panel.html", "/overlay": "overlay.html" };
+const PAGES = {
+  "/": "panel.html",
+  "/overlay": "overlay.html", // overlay ตู้กาชา
+  "/overlay-monsters": "overlay-monsters.html", // overlay โมจิหิมะ
+  "/monsters": "monsters.html", // แกลเลอรีดูตัวละครทั้งหมด
+  "/monsters.js": "monsters.js",
+  "/overlay-monsters.js": "overlay-monsters.js",
+};
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+};
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -418,19 +503,59 @@ const server = http.createServer(async (req, res) => {
   }
   const page = PAGES[url.pathname];
   if (page) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    return res.end(await readFile(path.join(DIR, "public", page)));
+    try {
+      const body = await readFile(path.join(DIR, "public", page));
+      res.writeHead(200, {
+        "Content-Type": TYPES[path.extname(page)] || "application/octet-stream",
+      });
+      return res.end(body);
+    } catch {
+      // ไฟล์หาย: แจ้งในหน้าเว็บและในหน้าต่าง terminal แทนที่จะให้เซิร์ฟเวอร์ล่ม
+      console.error(
+        `ไม่พบไฟล์ public/${page} ให้วางไฟล์นี้ไว้ในโฟลเดอร์ public`,
+      );
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end(
+        `ไม่พบไฟล์ public/${page}\nให้วางไฟล์นี้ไว้ในโฟลเดอร์ public แล้วรีเฟรชหน้านี้`,
+      );
+    }
   }
   res.writeHead(404);
   res.end();
 });
 
+// กันเซิร์ฟเวอร์ล่มจาก error ที่ไม่ได้คาดไว้ระหว่าง LIVE
+process.on("uncaughtException", (err) =>
+  console.error("เกิดข้อผิดพลาด (เซิร์ฟเวอร์ยังทำงานต่อ):", err.message),
+);
+process.on("unhandledRejection", (err) =>
+  console.error(
+    "เกิดข้อผิดพลาด (เซิร์ฟเวอร์ยังทำงานต่อ):",
+    err?.message || err,
+  ),
+);
+
 setInterval(() => {
   for (const res of clients) res.write(": ping\n\n");
 }, 20000);
+// ตรวจว่าไฟล์หน้าเว็บครบตั้งแต่ตอนเริ่ม
+const missing = [];
+for (const f of new Set(Object.values(PAGES))) {
+  try {
+    await access(path.join(DIR, "public", f));
+  } catch {
+    missing.push(f);
+  }
+}
+if (missing.length) {
+  console.warn("\n⚠ ไฟล์ในโฟลเดอร์ public ไม่ครบ:");
+  missing.forEach((f) => console.warn(`   - public/${f}`));
+  console.warn("  หน้าที่ใช้ไฟล์เหล่านี้จะเปิดไม่ได้ จนกว่าจะวางไฟล์ให้ครบ\n");
+}
+
 server.listen(PORT, HOST, () => {
   console.log(`แผงควบคุม: http://localhost:${PORT}`);
-  console.log(
-    `Overlay สำหรับ OBS / LIVE Studio: http://localhost:${PORT}/overlay`,
-  );
+  console.log(`Overlay ตู้กาชา: http://localhost:${PORT}/overlay`);
+  console.log(`Overlay โมจิหิมะ: http://localhost:${PORT}/overlay-monsters`);
+  console.log(`แกลเลอรีตัวละคร: http://localhost:${PORT}/monsters`);
 });

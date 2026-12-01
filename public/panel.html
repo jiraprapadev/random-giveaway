@@ -1,266 +1,716 @@
 <!doctype html>
 <html lang="th">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แผงควบคุมสุ่มแจกของ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root {
-  --bg: #EDF1F6; --surface: #FFFFFF; --line: #D5DCE6;
-  --ink: #172036; --muted: #5B6678;
-  --signal: #1D5FD0; --signal-ink: #FFFFFF;
-  --ok: #12855F; --warn: #A15C00; --danger: #B3261E;
-  --ticket: #F6E7B0; --ticket-ink: #3A2A05;
-  --font: "Bai Jamjuree", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121826; --surface: #1B2334; --line: #2C374D;
-    --ink: #E7ECF5; --muted: #9AA6BA;
-    --signal: #6FA4FF; --signal-ink: #0D1424;
-    --ok: #4CC79A; --warn: #F0A84A; --danger: #FF8A80;
-    color-scheme: dark;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font); }
-button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>แผงควบคุมสุ่มแจกของ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #edf1f6;
+        --surface: #ffffff;
+        --line: #d5dce6;
+        --ink: #172036;
+        --muted: #5b6678;
+        --signal: #1d5fd0;
+        --signal-ink: #ffffff;
+        --ok: #12855f;
+        --warn: #a15c00;
+        --danger: #b3261e;
+        --ticket: #f6e7b0;
+        --ticket-ink: #3a2a05;
+        --font:
+          "Bai Jamjuree", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121826;
+          --surface: #1b2334;
+          --line: #2c374d;
+          --ink: #e7ecf5;
+          --muted: #9aa6ba;
+          --signal: #6fa4ff;
+          --signal-ink: #0d1424;
+          --ok: #4cc79a;
+          --warn: #f0a84a;
+          --danger: #ff8a80;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 400 15px/1.55 var(--font);
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid var(--signal);
+        outline-offset: 2px;
+      }
 
-header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--line); }
-header h1 { font-size: 20px; font-weight: 700; margin: 0; margin-right: auto; }
-.live { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
-.dot.online { background: var(--ok); }
-.dot.connecting { background: var(--warn); }
-.overlay-link { color: var(--signal); }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        align-items: center;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+        margin-right: auto;
+      }
+      .live {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .dot.online {
+        background: var(--ok);
+      }
+      .dot.connecting {
+        background: var(--warn);
+      }
+      .overlay-link {
+        color: var(--signal);
+      }
 
-main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 24px; padding: 24px; max-width: 1400px; margin: 0 auto; }
-@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+      main {
+        display: grid;
+        grid-template-columns: minmax(300px, 380px) 1fr;
+        gap: 24px;
+        padding: 24px;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      @media (max-width: 860px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
 
-ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: step; }
-.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; counter-increment: step; position: relative; }
-.step h2 { font-size: 16px; margin: 0 0 4px; display: flex; gap: 10px; align-items: baseline; }
-.step h2::before { content: counter(step); font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
-.step p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
-.step.done { opacity: .6; }
-.step.current { border-color: var(--signal); box-shadow: inset 4px 0 0 var(--signal); }
-.row { display: flex; gap: 8px; flex-wrap: wrap; }
-label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); flex: 1 1 120px; }
-input[type=text], input[type=number], input[type=search] { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; color: var(--ink); }
-button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
-button.primary { background: var(--signal); color: var(--signal-ink); border-color: var(--signal); }
-button:disabled { opacity: .45; cursor: not-allowed; }
-button.link { border: 0; background: none; color: var(--danger); padding: 2px 6px; font-weight: 400; }
-.err { color: var(--danger); font-size: 14px; min-height: 1.4em; margin-top: 8px; }
+      ol.steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 12px;
+        counter-reset: step;
+      }
+      .step {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        counter-increment: step;
+        position: relative;
+      }
+      .step h2 {
+        font-size: 16px;
+        margin: 0 0 4px;
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      .step h2::before {
+        content: counter(step);
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .step p {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .step.done {
+        opacity: 0.6;
+      }
+      .step.current {
+        border-color: var(--signal);
+        box-shadow: inset 4px 0 0 var(--signal);
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--muted);
+        flex: 1 1 120px;
+      }
+      input[type="text"],
+      input[type="number"],
+      input[type="search"],
+      select {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 10px;
+        width: 100%;
+        color: var(--ink);
+      }
+      button {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 6px;
+        padding: 8px 14px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.primary {
+        background: var(--signal);
+        color: var(--signal-ink);
+        border-color: var(--signal);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      button.link {
+        border: 0;
+        background: none;
+        color: var(--danger);
+        padding: 2px 6px;
+        font-weight: 400;
+      }
+      .err {
+        color: var(--danger);
+        font-size: 14px;
+        min-height: 1.4em;
+        margin-top: 8px;
+      }
 
-.hash { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; word-break: break-all; background: var(--bg); border-radius: 6px; padding: 8px; margin-top: 8px; }
-details.test { margin-top: 12px; color: var(--muted); font-size: 14px; }
-details.test summary { cursor: pointer; }
+      .hash {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12px;
+        word-break: break-all;
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 8px;
+        margin-top: 8px;
+      }
+      details.test {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      details.test summary {
+        cursor: pointer;
+      }
 
-section.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
-section.panel h2 { font-size: 16px; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-section.panel h2 small { color: var(--muted); font-weight: 400; font-size: 14px; }
+      section.panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+      }
+      section.panel h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      section.panel h2 small {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 14px;
+      }
 
-.winners { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.winners li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: var(--ticket); color: var(--ticket-ink); border-radius: 6px; padding: 10px 14px; border-left: 2px dashed rgba(58,42,5,.35); }
-.winners .no { font-weight: 700; font-variant-numeric: tabular-nums; }
-.winners .ign { font-weight: 700; font-size: 18px; }
-.winners .who { opacity: .75; font-size: 14px; }
-.empty { color: var(--muted); margin: 0; }
+      .winners {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .winners li {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+        align-items: center;
+        background: var(--ticket);
+        color: var(--ticket-ink);
+        border-radius: 6px;
+        padding: 10px 14px;
+        border-left: 2px dashed rgba(58, 42, 5, 0.35);
+      }
+      .winners .no {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .winners .ign {
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .winners .who {
+        opacity: 0.75;
+        font-size: 14px;
+      }
+      .empty {
+        color: var(--muted);
+        margin: 0;
+      }
 
-.table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
-td.ign { font-weight: 600; }
+      .table-wrap {
+        overflow-x: auto;
+        max-height: 420px;
+        overflow-y: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        background: var(--surface);
+      }
+      td.ign {
+        font-weight: 600;
+      }
 
-.log { list-style: none; margin: 0; padding: 0; font-size: 13px; max-height: 240px; overflow-y: auto; }
-.log li { padding: 3px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
-.log time { color: var(--muted); font-variant-numeric: tabular-nums; }
-.log .reject { color: var(--warn); }
-.log .win { color: var(--ok); font-weight: 600; }
-.log .remove { color: var(--danger); }
-.banner { background: var(--ticket); color: var(--ticket-ink); padding: 8px 24px; font-size: 14px; }
-</style>
-</head>
-<body>
-<header>
-  <h1>สุ่มแจกของจากแชท</h1>
-  <span class="live"><span class="dot" id="liveDot"></span><span id="liveText">ยังไม่ได้เชื่อมต่อ LIVE</span></span>
-  <a class="overlay-link" href="/overlay" target="_blank">เปิดหน้า overlay</a>
-</header>
-<div class="banner" id="testBanner" hidden>รอบนี้มีชื่อทดสอบที่เพิ่มด้วยมือ ไฟล์ผลลัพธ์จะระบุไว้</div>
+      .log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-size: 13px;
+        max-height: 240px;
+        overflow-y: auto;
+      }
+      .log li {
+        padding: 3px 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 10px;
+      }
+      .log time {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .log .reject {
+        color: var(--warn);
+      }
+      .log .win {
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .log .remove {
+        color: var(--danger);
+      }
+      .banner {
+        background: var(--ticket);
+        color: var(--ticket-ink);
+        padding: 8px 24px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>สุ่มแจกของจากแชท</h1>
+      <span class="live"
+        ><span class="dot" id="liveDot"></span
+        ><span id="liveText">ยังไม่ได้เชื่อมต่อ LIVE</span></span
+      >
+      <a class="overlay-link" href="/overlay" target="_blank"
+        >overlay ตู้กาชา</a
+      >
+      <a class="overlay-link" href="/overlay-monsters" target="_blank"
+        >overlay โมจิหิมะ</a
+      >
+      <a class="overlay-link" href="/monsters" target="_blank"
+        >ดูตัวละครทั้งหมด</a
+      >
+    </header>
+    <div class="banner" id="testBanner" hidden>
+      รอบนี้มีชื่อทดสอบที่เพิ่มด้วยมือ ไฟล์ผลลัพธ์จะระบุไว้
+    </div>
 
-<main>
-  <div>
-    <ol class="steps">
-      <li class="step" id="s1">
-        <h2>เชื่อมต่อ LIVE</h2>
-        <p>ใส่ชื่อผู้ใช้ TikTok ของช่องที่กำลัง LIVE อยู่</p>
-        <div class="row">
-          <label>ชื่อผู้ใช้ <input type="text" id="username" placeholder="@yourchannel" autocomplete="off"></label>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <button class="primary" id="btnConnect">เชื่อมต่อ</button>
-          <button id="btnDisconnect">ตัดการเชื่อมต่อ</button>
-        </div>
-      </li>
-      <li class="step" id="s2">
-        <h2>เปิดรับชื่อ</h2>
-        <p>ระบบจะสร้างรหัสยืนยันทันที ให้ประกาศหรือโชว์บนจอก่อนคนแรกจะพิมพ์</p>
-        <div class="row">
-          <label>คำสั่ง <input type="text" id="keyword" value="!join"></label>
-          <label>ปิดเองใน (นาที, 0 = ไม่ปิดเอง) <input type="number" id="minutes" value="5" min="0" max="120"></label>
-        </div>
-        <div class="row" style="margin-top:8px"><button class="primary" id="btnOpen">เปิดรับชื่อ</button></div>
-        <div class="hash" id="commitBox" hidden></div>
-      </li>
-      <li class="step" id="s3">
-        <h2>ปิดรับชื่อ</h2>
-        <p>รายชื่อจะถูกล็อกและเรียงตามชื่อบัญชี ลำดับการพิมพ์ไม่มีผลกับโอกาส</p>
-        <button class="primary" id="btnClose">ปิดรับชื่อ</button>
-      </li>
-      <li class="step" id="s4">
-        <h2>จับรางวัล</h2>
-        <p id="drawHint">กดหนึ่งครั้งต่อหนึ่งรางวัล คนที่ได้แล้วจะไม่ถูกจับซ้ำ</p>
-        <button class="primary" id="btnDraw">จับรางวัลถัดไป</button>
-      </li>
-      <li class="step" id="s5">
-        <h2>เปิดเผยผล</h2>
-        <p>เปิดเผย seed และบันทึกไฟล์ให้ทุกคนตรวจสอบย้อนหลังได้</p>
-        <button class="primary" id="btnReveal">เปิดเผยผลและบันทึกไฟล์</button>
-        <div class="hash" id="revealBox" hidden></div>
-        <div class="row" style="margin-top:8px"><button id="btnReset">เริ่มรอบใหม่</button></div>
-      </li>
-    </ol>
-    <div class="err" id="err" role="alert"></div>
-    <details class="test">
-      <summary>เพิ่มชื่อทดสอบ (ใช้ได้เฉพาะตอนไม่ได้ต่อ LIVE)</summary>
-      <div class="row" style="margin-top:8px">
-        <label>บัญชี TikTok <input type="text" id="tId" placeholder="test_user"></label>
-        <label>ชื่อในเกม <input type="text" id="tIgn" placeholder="Ruby_01"></label>
+    <main>
+      <div>
+        <ol class="steps">
+          <li class="step" id="s1">
+            <h2>เชื่อมต่อ LIVE</h2>
+            <p>ใส่ชื่อผู้ใช้ TikTok ของช่องที่กำลัง LIVE อยู่</p>
+            <div class="row">
+              <label
+                >ชื่อผู้ใช้
+                <input
+                  type="text"
+                  id="username"
+                  placeholder="@yourchannel"
+                  autocomplete="off"
+              /></label>
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <button class="primary" id="btnConnect">เชื่อมต่อ</button>
+              <button id="btnDisconnect">ตัดการเชื่อมต่อ</button>
+            </div>
+          </li>
+          <li class="step" id="s2">
+            <h2>เปิดรับชื่อ</h2>
+            <p>
+              ระบบจะสร้างรหัสยืนยันทันที ให้ประกาศหรือโชว์บนจอก่อนคนแรกจะพิมพ์
+            </p>
+            <div class="row">
+              <label
+                >คำสั่ง <input type="text" id="keyword" value="!join"
+              /></label>
+              <label
+                >ปิดเองใน (นาที, 0 = ไม่ปิดเอง)
+                <input type="number" id="minutes" value="5" min="0" max="120"
+              /></label>
+            </div>
+            <div class="row" style="margin-top: 8px">
+              <button class="primary" id="btnOpen">เปิดรับชื่อ</button>
+            </div>
+            <div class="hash" id="commitBox" hidden></div>
+          </li>
+          <li class="step" id="s3">
+            <h2>ปิดรับชื่อ</h2>
+            <p>
+              รายชื่อจะถูกล็อกและเรียงตามชื่อบัญชี ลำดับการพิมพ์ไม่มีผลกับโอกาส
+            </p>
+            <button class="primary" id="btnClose">ปิดรับชื่อ</button>
+          </li>
+          <li class="step" id="s4">
+            <h2>จับรางวัล</h2>
+            <p id="drawHint">
+              กดหนึ่งครั้งต่อหนึ่งรางวัล คนที่ได้แล้วถูกนำออกจากโถอัตโนมัติ
+            </p>
+            <div class="row">
+              <label
+                >จำนวนรางวัล
+                <input
+                  type="number"
+                  id="prizeTotal"
+                  min="1"
+                  max="500"
+                  placeholder="ว่าง = ไม่จำกัด"
+              /></label>
+              <label
+                >ลำดับการจับ
+                <select id="prizeOrder">
+                  <option value="desc">นับถอยหลัง (25 → 1)</option>
+                  <option value="asc">เรียงขึ้น (1 → 25)</option>
+                </select>
+              </label>
+            </div>
+            <p id="prizeNote" style="margin: 8px 0 12px"></p>
+            <button class="primary" id="btnDraw">จับรางวัลถัดไป</button>
+          </li>
+          <li class="step" id="s5">
+            <h2>เปิดเผยผล</h2>
+            <p>เปิดเผย seed และบันทึกไฟล์ให้ทุกคนตรวจสอบย้อนหลังได้</p>
+            <button class="primary" id="btnReveal">
+              เปิดเผยผลและบันทึกไฟล์
+            </button>
+            <div class="hash" id="revealBox" hidden></div>
+            <div class="row" style="margin-top: 8px">
+              <button id="btnReset">เริ่มรอบใหม่</button>
+            </div>
+            <p style="margin: 8px 0 0">
+              ถ้ากดเริ่มรอบใหม่ระหว่างรอบที่มีคนเข้าร่วมแล้ว
+              ระบบจะบันทึกไว้ในโฟลเดอร์ results ว่ารอบนั้นถูกยกเลิก
+            </p>
+          </li>
+        </ol>
+        <div class="err" id="err" role="alert"></div>
+        <details class="test">
+          <summary>เพิ่มชื่อทดสอบ (ใช้ได้เฉพาะตอนไม่ได้ต่อ LIVE)</summary>
+          <div class="row" style="margin-top: 8px">
+            <label
+              >บัญชี TikTok <input type="text" id="tId" placeholder="test_user"
+            /></label>
+            <label
+              >ชื่อในเกม <input type="text" id="tIgn" placeholder="Ruby_01"
+            /></label>
+          </div>
+          <div class="row" style="margin-top: 8px">
+            <button id="btnTest">เพิ่ม 1 ชื่อ</button>
+            <button id="btnTest20">เพิ่มสุ่ม 20 ชื่อ</button>
+          </div>
+        </details>
       </div>
-      <div class="row" style="margin-top:8px">
-        <button id="btnTest">เพิ่ม 1 ชื่อ</button>
-        <button id="btnTest20">เพิ่มสุ่ม 20 ชื่อ</button>
+
+      <div>
+        <section class="panel">
+          <h2>ผู้ได้รับรางวัล <small id="remain"></small></h2>
+          <ul class="winners" id="winners"></ul>
+        </section>
+        <section class="panel">
+          <h2>ผู้เข้าร่วม <small id="count">0 คน</small></h2>
+          <input
+            type="search"
+            id="filter"
+            placeholder="ค้นหาชื่อในเกมหรือบัญชี"
+            style="margin-bottom: 10px"
+          />
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ชื่อในเกม</th>
+                  <th>บัญชี TikTok</th>
+                  <th>เวลา</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>บันทึกเหตุการณ์</h2>
+          <ul class="log" id="log"></ul>
+        </section>
       </div>
-    </details>
-  </div>
+    </main>
 
-  <div>
-    <section class="panel">
-      <h2>ผู้ได้รับรางวัล <small id="remain"></small></h2>
-      <ul class="winners" id="winners"></ul>
-    </section>
-    <section class="panel">
-      <h2>ผู้เข้าร่วม <small id="count">0 คน</small></h2>
-      <input type="search" id="filter" placeholder="ค้นหาชื่อในเกมหรือบัญชี" style="margin-bottom:10px">
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>ชื่อในเกม</th><th>บัญชี TikTok</th><th>เวลา</th><th></th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>บันทึกเหตุการณ์</h2>
-      <ul class="log" id="log"></ul>
-    </section>
-  </div>
-</main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const t = (iso) =>
+        iso ? new Date(iso).toLocaleTimeString("th-TH", { hour12: false }) : "";
+      let state = null;
 
-<script>
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const t = (iso) => iso ? new Date(iso).toLocaleTimeString('th-TH', { hour12: false }) : '';
-let state = null;
+      async function api(path, body = {}) {
+        $("err").textContent = "";
+        const res = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Giveaway": "1" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!data.ok) $("err").textContent = data.error || "คำสั่งไม่สำเร็จ";
+        return data.ok;
+      }
 
-async function api(path, body = {}) {
-  $('err').textContent = '';
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Giveaway': '1' }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!data.ok) $('err').textContent = data.error || 'คำสั่งไม่สำเร็จ';
-  return data.ok;
-}
+      $("btnConnect").onclick = () =>
+        api("/api/connect", { username: $("username").value });
+      $("btnDisconnect").onclick = () => api("/api/disconnect");
+      $("btnOpen").onclick = () =>
+        api("/api/open", {
+          keyword: $("keyword").value,
+          minutes: $("minutes").value,
+        });
+      $("btnClose").onclick = () => api("/api/close");
+      $("btnDraw").onclick = () => api("/api/draw");
+      const savePrizes = () =>
+        api("/api/prizes", {
+          total: $("prizeTotal").value,
+          order: $("prizeOrder").value,
+        });
+      $("prizeTotal").onchange = savePrizes;
+      $("prizeOrder").onchange = savePrizes;
+      $("btnReveal").onclick = () => api("/api/reveal");
+      $("btnReset").onclick = () => api("/api/reset");
+      $("btnTest").onclick = () =>
+        api("/api/test-add", {
+          uniqueId: $("tId").value,
+          ign: $("tIgn").value,
+        });
+      $("btnTest20").onclick = async () => {
+        for (let i = 0; i < 20; i++) {
+          const n = Math.random().toString(36).slice(2, 7);
+          if (
+            !(await api("/api/test-add", {
+              uniqueId: "test_" + n,
+              ign: "Player_" + n,
+            }))
+          )
+            break;
+        }
+      };
+      $("filter").oninput = () => state && renderRows();
+      $("rows").onclick = (e) => {
+        const id = e.target.dataset?.remove;
+        if (!id) return;
+        const reason = prompt(
+          `เหตุผลที่นำ @${id} ออก (จะถูกบันทึกในไฟล์ผลลัพธ์)`,
+          "บัญชีบอท",
+        );
+        if (reason !== null) api("/api/remove", { uniqueId: id, reason });
+      };
 
-$('btnConnect').onclick = () => api('/api/connect', { username: $('username').value });
-$('btnDisconnect').onclick = () => api('/api/disconnect');
-$('btnOpen').onclick = () => api('/api/open', { keyword: $('keyword').value, minutes: $('minutes').value });
-$('btnClose').onclick = () => api('/api/close');
-$('btnDraw').onclick = () => api('/api/draw');
-$('btnReveal').onclick = () => api('/api/reveal');
-$('btnReset').onclick = () => api('/api/reset');
-$('btnTest').onclick = () => api('/api/test-add', { uniqueId: $('tId').value, ign: $('tIgn').value });
-$('btnTest20').onclick = async () => {
-  for (let i = 0; i < 20; i++) {
-    const n = Math.random().toString(36).slice(2, 7);
-    if (!(await api('/api/test-add', { uniqueId: 'test_' + n, ign: 'Player_' + n }))) break;
-  }
-};
-$('filter').oninput = () => state && renderRows();
-$('rows').onclick = (e) => {
-  const id = e.target.dataset?.remove;
-  if (!id) return;
-  const reason = prompt(`เหตุผลที่นำ @${id} ออก (จะถูกบันทึกในไฟล์ผลลัพธ์)`, 'บัญชีบอท');
-  if (reason !== null) api('/api/remove', { uniqueId: id, reason });
-};
+      function renderRows() {
+        const q = $("filter").value.trim().toLowerCase();
+        const list = state.entries.filter(
+          (e) =>
+            !q ||
+            e.ign.toLowerCase().includes(q) ||
+            e.uniqueId.toLowerCase().includes(q),
+        );
+        const canRemove = state.phase === "open";
+        $("rows").innerHTML =
+          list
+            .map(
+              (e) =>
+                `<tr><td class="ign">${esc(e.ign)}</td><td>@${esc(e.uniqueId)}</td><td>${t(e.at)}</td><td>${canRemove ? `<button class="link" data-remove="${esc(e.uniqueId)}">นำออก</button>` : ""}</td></tr>`,
+            )
+            .join("") ||
+          `<tr><td colspan="4" class="empty">${state.phase === "open" ? `รอคนพิมพ์ ${esc(state.keyword)} ตามด้วยชื่อในเกม` : "เปิดรับชื่อเพื่อเริ่มรอบใหม่"}</td></tr>`;
+      }
 
-function renderRows() {
-  const q = $('filter').value.trim().toLowerCase();
-  const list = state.entries.filter((e) => !q || e.ign.toLowerCase().includes(q) || e.uniqueId.toLowerCase().includes(q));
-  const canRemove = state.phase === 'open';
-  $('rows').innerHTML = list.map((e) => `<tr><td class="ign">${esc(e.ign)}</td><td>@${esc(e.uniqueId)}</td><td>${t(e.at)}</td><td>${canRemove ? `<button class="link" data-remove="${esc(e.uniqueId)}">นำออก</button>` : ''}</td></tr>`).join('')
-    || `<tr><td colspan="4" class="empty">${state.phase === 'open' ? `รอคนพิมพ์ ${esc(state.keyword)} ตามด้วยชื่อในเกม` : 'เปิดรับชื่อเพื่อเริ่มรอบใหม่'}</td></tr>`;
-}
+      function render(s) {
+        state = s;
+        const live = s.live;
+        $("liveDot").className = "dot " + live.status;
+        $("liveText").textContent =
+          live.status === "online"
+            ? `ต่อกับ LIVE ของ @${live.username} แล้ว`
+            : live.status === "connecting"
+              ? `กำลังเชื่อมต่อ @${live.username}`
+              : live.error || "ยังไม่ได้เชื่อมต่อ LIVE";
+        if (
+          live.username &&
+          document.activeElement !== $("username") &&
+          !$("username").value
+        )
+          $("username").value = live.username;
 
-function render(s) {
-  state = s;
-  const live = s.live;
-  $('liveDot').className = 'dot ' + live.status;
-  $('liveText').textContent = live.status === 'online' ? `ต่อกับ LIVE ของ @${live.username} แล้ว`
-    : live.status === 'connecting' ? `กำลังเชื่อมต่อ @${live.username}` : (live.error || 'ยังไม่ได้เชื่อมต่อ LIVE');
-  if (live.username && document.activeElement !== $('username') && !$('username').value) $('username').value = live.username;
+        const p = s.phase;
+        $("btnConnect").disabled = live.status === "connecting";
+        $("btnDisconnect").disabled = live.status === "offline";
+        $("btnOpen").disabled = p === "open" || p === "closed";
+        $("btnClose").disabled = p !== "open";
+        const pz = s.prizes || {};
+        const allDone = pz.total && s.winners.length >= pz.total;
+        $("btnDraw").disabled = p !== "closed" || s.remaining === 0 || allDone;
+        $("btnDraw").textContent = allDone
+          ? "จับครบทุกรางวัลแล้ว"
+          : s.nextPrize
+            ? `จับรางวัลที่ ${s.nextPrize}`
+            : "จับรางวัลถัดไป";
+        const locked = s.winners.length > 0;
+        $("prizeTotal").disabled = $("prizeOrder").disabled = locked;
+        if (document.activeElement !== $("prizeTotal"))
+          $("prizeTotal").value = pz.total ?? "";
+        $("prizeOrder").value = pz.order || "desc";
+        $("prizeNote").textContent = !pz.total
+          ? "ไม่ได้กำหนดจำนวน จะเรียกเป็นรางวัลที่ 1, 2, 3 ไปเรื่อย ๆ"
+          : (pz.order === "desc"
+              ? `จะจับรางวัลที่ ${pz.total} ก่อน แล้วไล่ลงจนถึงรางวัลที่ 1 เป็นครั้งสุดท้าย`
+              : `จะจับรางวัลที่ 1 ก่อน ไล่ไปจนถึงรางวัลที่ ${pz.total}`) +
+            (locked
+              ? ` (ล็อกแล้ว จับไป ${s.winners.length}/${pz.total})`
+              : "") +
+            (p === "closed" && !locked && s.count < pz.total
+              ? ` ⚠ ผู้เข้าร่วมมีแค่ ${s.count} คน`
+              : "");
+        $("btnReveal").disabled = p !== "closed" || s.winners.length === 0;
+        // เริ่มรอบใหม่ได้ทุกเมื่อ ยกเว้นตอนจับรางวัลไปแล้วแต่ยังไม่ได้เปิดเผยผล
+        $("btnReset").disabled =
+          p === "idle" || (p === "closed" && s.winners.length > 0);
+        $("btnTest").disabled = $("btnTest20").disabled =
+          live.status === "online" || p !== "open";
 
-  const p = s.phase;
-  $('btnConnect').disabled = live.status === 'connecting';
-  $('btnDisconnect').disabled = live.status === 'offline';
-  $('btnOpen').disabled = p === 'open' || p === 'closed';
-  $('btnClose').disabled = p !== 'open';
-  $('btnDraw').disabled = p !== 'closed' || s.remaining === 0;
-  $('btnReveal').disabled = p !== 'closed' || s.winners.length === 0;
-  $('btnReset').disabled = p === 'idle' || p === 'closed';
-  $('btnTest').disabled = $('btnTest20').disabled = live.status === 'online' || p !== 'open';
+        const cur =
+          live.status !== "online" && p === "idle"
+            ? "s1"
+            : p === "idle" || p === "revealed"
+              ? "s2"
+              : p === "open"
+                ? "s3"
+                : s.winners.length
+                  ? "s5"
+                  : "s4";
+        ["s1", "s2", "s3", "s4", "s5"].forEach((id) =>
+          $(id).classList.toggle("current", id === cur),
+        );
+        if (p === "closed" && s.winners.length)
+          $("s4").classList.add("current");
 
-  const cur = live.status !== 'online' && p === 'idle' ? 's1' : p === 'idle' || p === 'revealed' ? 's2' : p === 'open' ? 's3' : s.winners.length ? 's5' : 's4';
-  ['s1', 's2', 's3', 's4', 's5'].forEach((id) => $(id).classList.toggle('current', id === cur));
-  if (p === 'closed' && s.winners.length) $('s4').classList.add('current');
+        $("commitBox").hidden = !s.commitHash;
+        $("commitBox").textContent = s.commitHash
+          ? `รหัสยืนยัน (SHA-256 ของ seed): ${s.commitHash}`
+          : "";
+        $("revealBox").hidden = !s.seed;
+        $("revealBox").innerHTML = s.seed
+          ? `seed: ${esc(s.seed)}<br>listHash: ${esc(s.listHash)}<br>ไฟล์: ${esc(s.proofFile || "")}`
+          : "";
+        $("testBanner").hidden = !s.testMode;
 
-  $('commitBox').hidden = !s.commitHash;
-  $('commitBox').textContent = s.commitHash ? `รหัสยืนยัน (SHA-256 ของ seed): ${s.commitHash}` : '';
-  $('revealBox').hidden = !s.seed;
-  $('revealBox').innerHTML = s.seed ? `seed: ${esc(s.seed)}<br>listHash: ${esc(s.listHash)}<br>ไฟล์: ${esc(s.proofFile || '')}` : '';
-  $('testBanner').hidden = !s.testMode;
+        $("count").textContent = `${s.count} คน`;
+        $("remain").textContent =
+          s.remaining != null ? `เหลือในโถ ${s.remaining} คน` : "";
+        $("winners").innerHTML = s.winners.length
+          ? s.winners
+              .map(
+                (w) =>
+                  `<li><span class="no">รางวัลที่ ${w.prize ?? w.round}</span><span class="ign">${esc(w.ign)}</span><span class="who">@${esc(w.uniqueId)}</span></li>`,
+              )
+              .join("")
+          : '<li class="empty" style="background:none;border:0;padding:0;color:var(--muted)">ยังไม่ได้จับรางวัล</li>';
+        renderRows();
+        $("log").innerHTML = s.log
+          .map(
+            (l) =>
+              `<li><time>${t(l.at)}</time><span class="${l.type}">${esc(l.text)}</span></li>`,
+          )
+          .join("");
+      }
 
-  $('count').textContent = `${s.count} คน`;
-  $('remain').textContent = s.remaining != null ? `เหลือในโถ ${s.remaining} คน` : '';
-  $('winners').innerHTML = s.winners.length
-    ? s.winners.map((w) => `<li><span class="no">รางวัลที่ ${w.round}</span><span class="ign">${esc(w.ign)}</span><span class="who">@${esc(w.uniqueId)}</span></li>`).join('')
-    : '<li class="empty" style="background:none;border:0;padding:0;color:var(--muted)">ยังไม่ได้จับรางวัล</li>';
-  renderRows();
-  $('log').innerHTML = s.log.map((l) => `<li><time>${t(l.at)}</time><span class="${l.type}">${esc(l.text)}</span></li>`).join('');
-}
-
-function connectEvents() {
-  const ev = new EventSource('/events');
-  ev.onmessage = (m) => render(JSON.parse(m.data));
-  ev.onerror = () => { $('liveText').textContent = 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจว่ารัน npm start อยู่'; };
-}
-connectEvents();
-</script>
-</body>
+      function connectEvents() {
+        const ev = new EventSource("/events");
+        ev.onmessage = (m) => render(JSON.parse(m.data));
+        ev.onerror = () => {
+          $("liveText").textContent =
+            "ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจว่ารัน npm start อยู่";
+        };
+      }
+      connectEvents();
+    </script>
+  </body>
 </html>

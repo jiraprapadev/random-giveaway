@@ -1,7 +1,9 @@
 // จำลองแชท LIVE: รัน npm start ไว้ก่อน แล้วรัน node simulate.js
 // ส่งข้อความดิบหลายรูปแบบเข้าระบบ แล้วดูผลที่แผงควบคุมและ overlay
-const BASE = process.env.BASE || "http://localhost:3000";
-const DELAY = Number(process.env.DELAY_MS) || 700;
+// ปรับความเร็วได้: node simulate.js 300   (หน่วงข้อความละ 300 มิลลิวินาที ใช้ได้ทั้ง Windows และ Mac)
+import { pathToFileURL } from "node:url";
+const BASE = process.env.BASE || `http://localhost:${process.env.PORT || 3000}`;
+const DELAY = Number(process.argv[2]) || Number(process.env.DELAY_MS) || 700;
 const post = async (path, body = {}) => {
   const r = await fetch(BASE + path, {
     method: "POST",
@@ -51,4 +53,6 @@ async function main() {
   }
   console.log('\nเสร็จแล้ว ดูผลที่ช่อง "บันทึกเหตุการณ์" ในแผงควบคุม');
 }
-if (import.meta.url === `file://${process.argv[1]}`) main();
+// เทียบแบบนี้ถึงจะใช้ได้บน Windows (C:\...) และในโฟลเดอร์ที่มีช่องว่างหรือภาษาไทย
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

@@ -1,0 +1,15 @@
+{
+  "name": "tiktok-join-giveaway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "สุ่มแจกของจากแชท TikTok LIVE ด้วย !join <IGN> แบบตรวจสอบย้อนหลังได้",
+  "scripts": {
+    "start": "node server.js",
+    "verify": "node verify.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0"
+  }
+}

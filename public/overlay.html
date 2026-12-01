@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay สุ่มแจกของ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* overlay ใช้พื้นโปร่งใส ใส่ใน OBS / LIVE Studio ขนาด 1080 x 1080 */
+:root {
+  --card: rgba(18, 26, 44, .88); --card-ink: #F2F5FB; --muted: #A9B4C8;
+  --ticket: #F6E7B0; --ticket-ink: #3A2A05; --ticket-edge: rgba(58, 42, 5, .35);
+  --signal: #8DB8FF;
+  --font: "Bai Jamjuree", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: var(--font); color: var(--card-ink); }
+.stage { position: relative; width: 100vw; height: 100vh; }
+
+/* การ์ดสถานะมุมล่าง */
+.status { position: absolute; left: 4vmin; bottom: 4vmin; width: min(92vmin, 620px); background: var(--card); border-radius: 2.4vmin; padding: 3vmin 3.4vmin; transition: opacity .4s, transform .4s; }
+.status[hidden] { display: block; opacity: 0; transform: translateY(2vmin); pointer-events: none; }
+.status .how { font-size: 3vmin; color: var(--muted); margin: 0; }
+.status .cmd { font-size: 6.4vmin; font-weight: 700; margin: .2vmin 0 1.6vmin; line-height: 1.15; }
+.status .cmd span { color: var(--signal); }
+.status .meta { display: flex; gap: 4vmin; align-items: baseline; font-size: 3.2vmin; }
+.status .meta b { font-size: 5.4vmin; font-variant-numeric: tabular-nums; }
+.recent { list-style: none; margin: 1.8vmin 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1vmin; min-height: 4.6vmin; }
+.recent li { background: rgba(255,255,255,.1); border-radius: 99px; padding: .5vmin 1.8vmin; font-size: 2.6vmin; animation: pop .35s ease-out; }
+.proof { margin-top: 1.6vmin; font-size: 2.2vmin; color: var(--muted); }
+.proof code { font-family: ui-monospace, Consolas, monospace; }
+.test { color: var(--ticket); }
+
+/* ตั๋วจับรางวัล จุดเด่นของ overlay */
+.ticket { position: absolute; left: 50%; top: 42%; width: min(86vmin, 820px); display: grid; grid-template-columns: 26% 1fr; background: var(--ticket); color: var(--ticket-ink); border-radius: 2vmin; transform: translate(-50%, -50%) rotate(-2deg); box-shadow: 0 2vmin 5vmin rgba(0,0,0,.35); transition: opacity .5s, transform .5s; }
+.ticket[hidden] { display: grid; opacity: 0; transform: translate(-50%, -40%) rotate(-2deg); pointer-events: none; }
+.stub { padding: 3vmin 2vmin; border-right: .5vmin dashed var(--ticket-edge); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: relative; }
+.stub small { font-size: 2.6vmin; }
+.stub strong { font-size: 11vmin; line-height: 1; font-variant-numeric: tabular-nums; }
+.body { padding: 3.4vmin 4vmin; overflow: hidden; }
+.body .label { font-size: 2.8vmin; margin: 0; }
+.reel { font-size: 8vmin; font-weight: 700; line-height: 1.2; margin: .6vmin 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel.spinning { filter: blur(.12vmin); opacity: .8; }
+.reel.landed { animation: land .5s cubic-bezier(.2, 1.6, .4, 1); }
+.who { font-size: 3.2vmin; min-height: 1.4em; margin: 0; }
+.pool { font-size: 2.4vmin; opacity: .7; margin: 1vmin 0 0; }
+
+@keyframes pop { from { transform: scale(.7); opacity: 0; } }
+@keyframes land { from { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ticket" id="ticket" hidden>
+    <div class="stub"><small>รางวัลที่</small><strong id="round">1</strong></div>
+    <div class="body">
+      <p class="label" id="tLabel">กำลังจับรางวัล</p>
+      <div class="reel" id="reel">&nbsp;</div>
+      <p class="who" id="who"></p>
+      <p class="pool" id="pool"></p>
+    </div>
+  </div>
+
+  <div class="status" id="status" hidden>
+    <p class="how" id="how">พิมพ์ในแชทว่า</p>
+    <div class="cmd" id="cmd"></div>
+    <div class="meta">
+      <span><b id="count">0</b> คนเข้าร่วม</span>
+      <span id="timer"></span>
+    </div>
+    <ul class="recent" id="recent"></ul>
+    <div class="proof" id="proof"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WINNER_SHOW_MS = 25000;
+let state = null, seenDraw = null, spinning = false, hideTicketTimer = null;
+
+function fmtLeft(iso) {
+  const ms = new Date(iso) - Date.now();
+  if (ms <= 0) return 'กำลังปิดรับ';
+  const s = Math.ceil(ms / 1000);
+  return `เหลือ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function renderStatus() {
+  const s = state;
+  const show = (s.phase === 'open' || s.phase === 'closed') && !spinning && !(s.lastDraw && !$('ticket').hidden);
+  $('status').hidden = !show;
+  if (!show) return;
+  if (s.phase === 'open') {
+    $('how').textContent = 'พิมพ์ในแชทว่า';
+    $('cmd').innerHTML = `<span>${esc(s.keyword)}</span> ชื่อในเกม`;
+    $('timer').textContent = s.closesAt ? fmtLeft(s.closesAt) : '';
+  } else {
+    $('how').textContent = 'ปิดรับชื่อแล้ว';
+    $('cmd').textContent = 'รอจับรางวัล';
+    $('timer').textContent = '';
+  }
+  $('count').textContent = s.count;
+  const latest = s.phase === 'open' ? s.entries.slice(0, 6) : [];
+  const html = latest.map((e) => `<li data-id="${esc(e.uniqueId)}">${esc(e.ign)}</li>`).join('');
+  if ($('recent').dataset.k !== html) { $('recent').innerHTML = html; $('recent').dataset.k = html; }
+  $('proof').innerHTML = (s.commitHash ? `รหัสยืนยัน <code>${esc(s.commitHash.slice(0, 16))}</code>` : '') +
+    (s.testMode ? ' <span class="test">โหมดทดสอบ</span>' : '');
+}
+
+function playDraw(d) {
+  clearTimeout(hideTicketTimer);
+  spinning = true;
+  renderStatus();
+  $('ticket').hidden = false;
+  $('round').textContent = d.round;
+  $('tLabel').textContent = 'กำลังจับรางวัล';
+  $('who').textContent = '';
+  $('pool').textContent = `จากผู้เข้าร่วม ${d.poolSize} คน`;
+  const reel = $('reel');
+  reel.classList.remove('landed');
+
+  const finish = () => {
+    spinning = false;
+    reel.classList.remove('spinning');
+    reel.textContent = d.winner.ign;
+    void reel.offsetWidth; reel.classList.add('landed');
+    $('tLabel').textContent = 'ผู้ได้รับรางวัล';
+    $('who').textContent = `@${d.winner.uniqueId}`;
+    hideTicketTimer = setTimeout(() => { $('ticket').hidden = true; renderStatus(); }, WINNER_SHOW_MS);
+  };
+  // ชื่อที่หมุนเป็นแค่เอฟเฟกต์ ผู้ชนะถูกเลือกที่เซิร์ฟเวอร์ก่อนแอนิเมชันเริ่ม
+  const names = d.reel.length ? d.reel : [d.winner.ign];
+  if (reduce || names.length < 2) return finish();
+  const steps = 36;
+  reel.classList.add('spinning');
+  let i = 0;
+  const tick = () => {
+    if (i >= steps) return finish();
+    reel.textContent = names[i % names.length];
+    const p = i / steps;
+    i++;
+    setTimeout(tick, 45 + p * p * p * 420);
+  };
+  tick();
+}
+
+function onState(s) {
+  state = s;
+  if (s.phase === 'idle') { $('ticket').hidden = true; seenDraw = null; }
+  if (s.lastDraw && s.lastDraw.id !== seenDraw) {
+    const first = !window.__ready; // เปิดหน้าใหม่ ไม่เล่นแอนิเมชันรอบเก่าซ้ำ
+    seenDraw = s.lastDraw.id;
+    if (!first) playDraw(s.lastDraw);
+  }
+  window.__ready = true;
+  renderStatus();
+}
+
+const ev = new EventSource('/events');
+ev.onmessage = (m) => onState(JSON.parse(m.data));
+setInterval(() => state && state.phase === 'open' && state.closesAt && renderStatus(), 500);
+</script>
+</body>
+</html>

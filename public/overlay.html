@@ -41,7 +41,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .stub strong { font-size: 11vmin; line-height: 1; font-variant-numeric: tabular-nums; }
 .body { padding: 3.4vmin 4vmin; overflow: hidden; }
 .body .label { font-size: 2.8vmin; margin: 0; }
-.reel { font-size: 8vmin; font-weight: 700; line-height: 1.2; margin: .6vmin 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel { font-size: 8vmin; font-weight: 700; line-height: 1.2; margin: .6vmin 0; white-space: nowrap; overflow: hidden; }
 .reel.spinning { filter: blur(.12vmin); opacity: .8; }
 .reel.landed { animation: land .5s cubic-bezier(.2, 1.6, .4, 1); }
 .who { font-size: 3.2vmin; min-height: 1.4em; margin: 0; }
@@ -114,6 +114,15 @@ function renderStatus() {
     (s.testMode ? ' <span class="test">โหมดทดสอบ</span>' : '');
 }
 
+// ย่อขนาดตัวอักษรให้ชื่อยาวแสดงครบ ไม่ถูกตัด
+function setReel(text) {
+  const el = $('reel');
+  el.textContent = text;
+  let size = 8;
+  el.style.fontSize = size + 'vmin';
+  while (el.scrollWidth > el.clientWidth && size > 3.5) { size -= 0.25; el.style.fontSize = size + 'vmin'; }
+}
+
 function playDraw(d) {
   clearTimeout(hideTicketTimer);
   spinning = true;
@@ -129,7 +138,7 @@ function playDraw(d) {
   const finish = () => {
     spinning = false;
     reel.classList.remove('spinning');
-    reel.textContent = d.winner.ign;
+    setReel(d.winner.ign);
     void reel.offsetWidth; reel.classList.add('landed');
     $('tLabel').textContent = 'ผู้ได้รับรางวัล';
     $('who').textContent = `@${d.winner.uniqueId}`;
@@ -143,7 +152,7 @@ function playDraw(d) {
   let i = 0;
   const tick = () => {
     if (i >= steps) return finish();
-    reel.textContent = names[i % names.length];
+    setReel(names[i % names.length]);
     const p = i / steps;
     i++;
     setTimeout(tick, 45 + p * p * p * 420);

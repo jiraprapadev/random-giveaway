@@ -1,180 +1,1047 @@
 <!doctype html>
 <html lang="th">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Overlay สุ่มแจกของ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-/* overlay ใช้พื้นโปร่งใส ใส่ใน OBS / LIVE Studio ขนาด 1080 x 1080 */
-:root {
-  --card: rgba(18, 26, 44, .88); --card-ink: #F2F5FB; --muted: #A9B4C8;
-  --ticket: #F6E7B0; --ticket-ink: #3A2A05; --ticket-edge: rgba(58, 42, 5, .35);
-  --signal: #8DB8FF;
-  --font: "Bai Jamjuree", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: var(--font); color: var(--card-ink); }
-.stage { position: relative; width: 100vw; height: 100vh; }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overlay ตู้กาชาสุ่มรางวัล</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* overlay พื้นโปร่งใส ใส่ใน OBS / LIVE Studio ขนาด 1080 x 1080 */
+      :root {
+        --pink: #ff6fa3;
+        --pink-deep: #e24c86;
+        --mint: #7ee0c3;
+        --sky: #8ec9ff;
+        --butter: #ffd66b;
+        --lilac: #c9a7ff;
+        --peach: #ff9e7a;
+        --plum: #3b2a4a;
+        --plum-soft: #6b5a7a;
+        --cream: #fff8fb;
+        --gold-a: #ffe08a;
+        --gold-b: #f3b33d;
+        --font: "Mitr", "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--font);
+        color: var(--plum);
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+      }
+      .fade {
+        transition:
+          opacity 0.45s ease,
+          transform 0.45s ease;
+      }
+      .gone {
+        opacity: 0 !important;
+        pointer-events: none;
+      }
 
-/* การ์ดสถานะมุมล่าง */
-.status { position: absolute; left: 4vmin; bottom: 4vmin; width: min(92vmin, 620px); background: var(--card); border-radius: 2.4vmin; padding: 3vmin 3.4vmin; transition: opacity .4s, transform .4s; }
-.status[hidden] { display: block; opacity: 0; transform: translateY(2vmin); pointer-events: none; }
-.status .how { font-size: 3vmin; color: var(--muted); margin: 0; }
-.status .cmd { font-size: 6.4vmin; font-weight: 700; margin: .2vmin 0 1.6vmin; line-height: 1.15; }
-.status .cmd span { color: var(--signal); }
-.status .meta { display: flex; gap: 4vmin; align-items: baseline; font-size: 3.2vmin; }
-.status .meta b { font-size: 5.4vmin; font-variant-numeric: tabular-nums; }
-.recent { list-style: none; margin: 1.8vmin 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1vmin; min-height: 4.6vmin; }
-.recent li { background: rgba(255,255,255,.1); border-radius: 99px; padding: .5vmin 1.8vmin; font-size: 2.6vmin; animation: pop .35s ease-out; }
-.proof { margin-top: 1.6vmin; font-size: 2.2vmin; color: var(--muted); }
-.proof code { font-family: ui-monospace, Consolas, monospace; }
-.test { color: var(--ticket); }
+      /* ---------- ตู้กาชา (ขนาดเป็น em ทั้งหมด ย่อขยายทั้งตู้ได้ด้วย font-size) ---------- */
+      .machine {
+        position: absolute;
+        left: 4vmin;
+        bottom: 3vmin;
+        width: 20em;
+        height: 28em;
+        font-size: 1.6vmin;
+        transform-origin: 50% 100%;
+        transition:
+          left 0.8s cubic-bezier(0.5, 0, 0.2, 1),
+          bottom 0.8s cubic-bezier(0.5, 0, 0.2, 1),
+          transform 0.8s cubic-bezier(0.5, 0, 0.2, 1),
+          opacity 0.45s,
+          filter 0.4s;
+      }
+      .machine.center {
+        left: calc(50% - 16vmin);
+        bottom: 6vmin;
+        transform: scale(1.5);
+      }
+      .machine.dim {
+        filter: saturate(0.7) brightness(0.75);
+      }
+      .dome {
+        position: absolute;
+        left: 1em;
+        top: 0;
+        width: 18em;
+        height: 18em;
+        border-radius: 50%;
+        overflow: hidden;
+        background: radial-gradient(
+          circle at 35% 30%,
+          rgba(255, 255, 255, 0.75),
+          rgba(255, 255, 255, 0.28) 45%,
+          rgba(220, 235, 255, 0.35)
+        );
+        box-shadow:
+          inset 0 0 0 0.45em rgba(255, 255, 255, 0.95),
+          inset 0 -1em 2em rgba(120, 140, 200, 0.25),
+          0 0.4em 1em rgba(0, 0, 0, 0.2);
+      }
+      .glare {
+        position: absolute;
+        left: 3em;
+        top: 2.2em;
+        width: 4.5em;
+        height: 2.4em;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.75);
+        transform: rotate(-30deg);
+        filter: blur(0.08em);
+      }
+      .caps {
+        position: absolute;
+        inset: 0;
+      }
+      .cap {
+        position: absolute;
+        width: 2em;
+        height: 2em;
+        border-radius: 50%;
+        transform: rotate(var(--r));
+        background: linear-gradient(var(--c) 50%, #fff 50%);
+        box-shadow:
+          inset 0 -0.2em 0.35em rgba(0, 0, 0, 0.12),
+          inset 0 0 0 0.08em rgba(0, 0, 0, 0.06),
+          0 0.1em 0.25em rgba(0, 0, 0, 0.18);
+      }
+      .cap::after {
+        content: "";
+        position: absolute;
+        left: 0.4em;
+        top: 0.3em;
+        width: 0.55em;
+        height: 0.3em;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.8);
+      }
+      .cap.drop {
+        animation: drop 0.7s cubic-bezier(0.3, 1.35, 0.55, 1) both;
+      }
+      @keyframes drop {
+        from {
+          transform: translateY(-15em) rotate(0deg);
+        }
+      }
+      .cap.settle {
+        animation: settle 0.55s cubic-bezier(0.3, 1.35, 0.55, 1) both;
+        animation-delay: calc(var(--d) * -1);
+      }
+      @keyframes settle {
+        from {
+          transform: translateY(-4em) rotate(calc(var(--r) + 40deg));
+        }
+      }
+      .dome.shaking .cap {
+        animation: tumble 0.16s ease-in-out infinite alternate;
+        animation-delay: var(--d);
+      }
+      @keyframes tumble {
+        to {
+          transform: translate(var(--tx), var(--ty))
+            rotate(calc(var(--r) + 50deg));
+        }
+      }
+      .collar {
+        position: absolute;
+        left: 2.5em;
+        top: 15.6em;
+        width: 15em;
+        height: 2.2em;
+        border-radius: 1.1em;
+        background: var(--mint);
+        box-shadow: inset 0 -0.3em 0 rgba(0, 0, 0, 0.08);
+      }
+      .mbody {
+        position: absolute;
+        left: 1em;
+        top: 17em;
+        width: 18em;
+        height: 10.4em;
+        border-radius: 2.4em 2.4em 1.8em 1.8em;
+        background: var(--pink);
+        box-shadow:
+          inset 0 -0.6em 0 var(--pink-deep),
+          0 0.5em 1.2em rgba(0, 0, 0, 0.25);
+      }
+      .mbody::before,
+      .mbody::after {
+        content: "";
+        position: absolute;
+        bottom: -1em;
+        width: 3em;
+        height: 1.4em;
+        border-radius: 0 0 0.8em 0.8em;
+        background: var(--plum);
+      }
+      .mbody::before {
+        left: 2em;
+      }
+      .mbody::after {
+        right: 2em;
+      }
+      .screen {
+        position: absolute;
+        left: 2em;
+        top: 1.3em;
+        width: 14em;
+        height: 3.4em;
+        border-radius: 0.9em;
+        background: var(--plum);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        box-shadow: inset 0 0.2em 0.5em rgba(0, 0, 0, 0.4);
+      }
+      .screen span {
+        color: var(--butter);
+        font-weight: 600;
+        font-size: 1.9em;
+        white-space: nowrap;
+        line-height: 1;
+        letter-spacing: 0.02em;
+      }
+      .screen span.pop {
+        animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      .knob {
+        position: absolute;
+        left: 2.6em;
+        top: 5.6em;
+        width: 4em;
+        height: 4em;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0.25em 0 rgba(0, 0, 0, 0.15);
+      }
+      .knob i {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 3.2em;
+        height: 0.9em;
+        margin: -0.45em 0 0 -1.6em;
+        border-radius: 0.45em;
+        background: var(--butter);
+      }
+      .knob.turning i {
+        animation: turn 0.6s linear infinite;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .chute {
+        position: absolute;
+        right: 2.6em;
+        top: 5.4em;
+        width: 5.4em;
+        height: 4.2em;
+        border-radius: 1.2em;
+        background: var(--plum);
+        box-shadow: inset 0 0.3em 0.6em rgba(0, 0, 0, 0.45);
+      }
+      .chute i {
+        position: absolute;
+        left: 0.7em;
+        right: 0.7em;
+        top: 0.7em;
+        height: 1.2em;
+        border-radius: 0.6em 0.6em 0.2em 0.2em;
+        background: var(--pink-deep);
+      }
 
-/* ตั๋วจับรางวัล จุดเด่นของ overlay */
-.ticket { position: absolute; left: 50%; top: 42%; width: min(86vmin, 820px); display: grid; grid-template-columns: 26% 1fr; background: var(--ticket); color: var(--ticket-ink); border-radius: 2vmin; transform: translate(-50%, -50%) rotate(-2deg); box-shadow: 0 2vmin 5vmin rgba(0,0,0,.35); transition: opacity .5s, transform .5s; }
-.ticket[hidden] { display: grid; opacity: 0; transform: translate(-50%, -40%) rotate(-2deg); pointer-events: none; }
-.stub { padding: 3vmin 2vmin; border-right: .5vmin dashed var(--ticket-edge); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: relative; }
-.stub small { font-size: 2.6vmin; }
-.stub strong { font-size: 11vmin; line-height: 1; font-variant-numeric: tabular-nums; }
-.body { padding: 3.4vmin 4vmin; overflow: hidden; }
-.body .label { font-size: 2.8vmin; margin: 0; }
-.reel { font-size: 8vmin; font-weight: 700; line-height: 1.2; margin: .6vmin 0; white-space: nowrap; overflow: hidden; }
-.reel.spinning { filter: blur(.12vmin); opacity: .8; }
-.reel.landed { animation: land .5s cubic-bezier(.2, 1.6, .4, 1); }
-.who { font-size: 3.2vmin; min-height: 1.4em; margin: 0; }
-.pool { font-size: 2.4vmin; opacity: .7; margin: 1vmin 0 0; }
+      /* ---------- กล่องคำพูดตอนเปิดรับชื่อ ---------- */
+      .bubble {
+        position: absolute;
+        left: 39vmin;
+        bottom: 7vmin;
+        width: min(57vmin, 640px);
+        background: var(--cream);
+        border-radius: 3.4vmin;
+        padding: 3vmin 3.4vmin 2.6vmin;
+        box-shadow:
+          0 1.2vmin 3vmin rgba(59, 42, 74, 0.28),
+          inset 0 -0.6vmin 0 rgba(255, 111, 163, 0.18);
+      }
+      .bubble::before {
+        content: "";
+        position: absolute;
+        left: -2.4vmin;
+        bottom: 9vmin;
+        border: 1.6vmin solid transparent;
+        border-right: 2.6vmin solid var(--cream);
+        border-left: 0;
+      }
+      .how {
+        margin: 0;
+        font-size: 2.8vmin;
+        color: var(--plum-soft);
+      }
+      .cmd {
+        font-size: 6vmin;
+        font-weight: 600;
+        line-height: 1.2;
+        margin: 0.4vmin 0 1.4vmin;
+      }
+      .cmd .kw {
+        background: var(--pink);
+        color: #fff;
+        border-radius: 1.6vmin;
+        padding: 0 1.6vmin;
+        display: inline-block;
+        transform: rotate(-2deg);
+        box-shadow: 0 0.5vmin 0 var(--pink-deep);
+      }
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 2.4vmin;
+        flex-wrap: wrap;
+        font-size: 3vmin;
+      }
+      .count b {
+        font-size: 5.6vmin;
+        font-weight: 600;
+        color: var(--pink-deep);
+        font-variant-numeric: tabular-nums;
+      }
+      .timer {
+        background: var(--plum);
+        color: var(--butter);
+        border-radius: 99px;
+        padding: 0.3vmin 2vmin;
+        font-variant-numeric: tabular-nums;
+      }
+      .timer:empty {
+        display: none;
+      }
+      .recent {
+        list-style: none;
+        margin: 1.8vmin 0 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1vmin;
+        min-height: 4.8vmin;
+      }
+      .recent li {
+        display: flex;
+        align-items: center;
+        gap: 1vmin;
+        background: #fff;
+        border: 0.35vmin solid var(--c);
+        border-radius: 99px;
+        padding: 0.3vmin 1.8vmin 0.3vmin 1vmin;
+        font-size: 2.6vmin;
+        line-height: 1.5;
+        animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+      }
+      .recent li::before {
+        content: "";
+        width: 2.2vmin;
+        height: 2.2vmin;
+        border-radius: 50%;
+        background: linear-gradient(var(--c) 50%, #eee 50%);
+      }
+      .proof {
+        margin-top: 1.4vmin;
+        font-size: 2.1vmin;
+        color: var(--plum-soft);
+      }
+      .proof code {
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .proof .test {
+        color: var(--pink-deep);
+      }
 
-@keyframes pop { from { transform: scale(.7); opacity: 0; } }
-@keyframes land { from { transform: scale(1.25); } }
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}
-</style>
-</head>
-<body>
-<div class="stage">
-  <div class="ticket" id="ticket" hidden>
-    <div class="stub"><small>รางวัลที่</small><strong id="round">1</strong></div>
-    <div class="body">
-      <p class="label" id="tLabel">กำลังจับรางวัล</p>
-      <div class="reel" id="reel">&nbsp;</div>
-      <p class="who" id="who"></p>
-      <p class="pool" id="pool"></p>
+      /* ---------- ป้ายด้านบนตอนสุ่ม ---------- */
+      .banner {
+        z-index: 8;
+        position: absolute;
+        left: 50%;
+        top: 5vmin;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 1.6vmin;
+        background: var(--cream);
+        border-radius: 99px;
+        padding: 1.2vmin 3.2vmin 1.2vmin 1.2vmin;
+        box-shadow: 0 1vmin 2.4vmin rgba(59, 42, 74, 0.3);
+        white-space: nowrap;
+      }
+      .banner.gone {
+        transform: translate(-50%, -3vmin);
+      }
+      .tag {
+        background: var(--pink);
+        color: #fff;
+        font-weight: 600;
+        border-radius: 99px;
+        padding: 0.4vmin 2.4vmin;
+        font-size: 3.6vmin;
+      }
+      .tag.gold {
+        background: linear-gradient(135deg, var(--gold-a), var(--gold-b));
+        color: var(--plum);
+      }
+      .banner .btext {
+        font-size: 3.6vmin;
+        font-weight: 500;
+      }
+
+      /* ---------- แคปซูลที่หล่นออกมา + การ์ดผู้ชนะ ---------- */
+      .flycap {
+        position: absolute;
+        width: 6vmin;
+        height: 6vmin;
+        left: 0;
+        top: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      .flycap b {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        height: 50%;
+      }
+      .flycap .top {
+        top: 0;
+        border-radius: 3vmin 3vmin 0 0;
+        background: var(--c);
+        box-shadow: inset 0 0.4vmin 0.6vmin rgba(255, 255, 255, 0.5);
+      }
+      .flycap .bot {
+        bottom: 0;
+        border-radius: 0 0 3vmin 3vmin;
+        background: #fff;
+        box-shadow: inset 0 -0.5vmin 0.6vmin rgba(0, 0, 0, 0.12);
+      }
+      .flycap .top::after {
+        content: "";
+        position: absolute;
+        left: 1vmin;
+        top: 0.8vmin;
+        width: 1.6vmin;
+        height: 0.9vmin;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.8);
+      }
+
+      .reveal {
+        position: absolute;
+        left: 50%;
+        top: 47%;
+        transform: translate(-50%, -50%);
+        z-index: 6;
+        width: min(78vmin, 840px);
+        display: grid;
+        place-items: center;
+      }
+      .rays {
+        position: absolute;
+        width: 130%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        opacity: 0.9;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 214, 107, 0.55) 0deg 10deg,
+          rgba(255, 214, 107, 0) 10deg 22deg
+        );
+        -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
+        mask: radial-gradient(circle, #000 20%, transparent 68%);
+        animation: spin 14s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .card {
+        position: relative;
+        width: 100%;
+        background: var(--cream);
+        border-radius: 4vmin;
+        padding: 5vmin 5vmin 4vmin;
+        text-align: center;
+        box-shadow:
+          0 0 0 1vmin #fff,
+          0 0 0 1.8vmin var(--pink),
+          0 2.4vmin 5vmin rgba(59, 42, 74, 0.4);
+      }
+      .card.gold {
+        box-shadow:
+          0 0 0 1vmin #fff,
+          0 0 0 1.8vmin var(--gold-b),
+          0 2.4vmin 5vmin rgba(59, 42, 74, 0.4),
+          0 0 8vmin rgba(255, 214, 107, 0.7);
+      }
+      .card .tag {
+        white-space: nowrap;
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translate(-50%, -55%) rotate(-3deg);
+        font-size: 4.4vmin;
+        padding: 0.6vmin 4vmin;
+        box-shadow: 0 0.6vmin 0 var(--pink-deep);
+      }
+      .card .tag.gold {
+        box-shadow: 0 0.6vmin 0 #c98a1c;
+      }
+      .clabel {
+        margin: 0;
+        font-size: 3.2vmin;
+        color: var(--plum-soft);
+      }
+      .cname {
+        font-size: 9vmin;
+        font-weight: 600;
+        line-height: 1.25;
+        margin: 0.6vmin 0;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .cwho {
+        margin: 0;
+        font-size: 3.4vmin;
+        color: var(--pink-deep);
+      }
+      .cpool {
+        margin: 1.4vmin 0 0;
+        font-size: 2.3vmin;
+        color: var(--plum-soft);
+      }
+      .reveal.show .card {
+        animation: cardIn 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+      }
+      @keyframes cardIn {
+        from {
+          transform: scale(0.2) rotate(-8deg);
+          opacity: 0;
+        }
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0.6);
+          opacity: 0;
+        }
+      }
+
+      canvas#confetti {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 4;
+        pointer-events: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <div class="machine gone" id="machine" aria-hidden="true">
+        <div class="dome" id="dome">
+          <div class="caps" id="caps"></div>
+          <div class="glare"></div>
+        </div>
+        <div class="collar"></div>
+        <div class="mbody">
+          <div class="screen"><span id="screen">!join</span></div>
+          <div class="knob" id="knob"><i></i></div>
+          <div class="chute" id="chute"><i></i></div>
+        </div>
+      </div>
+
+      <div class="bubble fade gone" id="bubble">
+        <p class="how" id="how">พิมพ์ในแชทว่า</p>
+        <div class="cmd" id="cmd"></div>
+        <div class="meta">
+          <span class="count"><b id="count">0</b> คนเข้าร่วม</span>
+          <span class="timer" id="timer"></span>
+        </div>
+        <ul class="recent" id="recent"></ul>
+        <div class="proof" id="proof"></div>
+      </div>
+
+      <div class="banner fade gone" id="banner">
+        <span class="tag" id="bTag"></span
+        ><span class="btext" id="bText"></span>
+      </div>
+
+      <div class="flycap" id="flycap" hidden>
+        <b class="top"></b><b class="bot"></b>
+      </div>
+
+      <div class="reveal fade gone" id="reveal">
+        <div class="rays" id="rays"></div>
+        <div class="card" id="card">
+          <span class="tag" id="cTag"></span>
+          <p class="clabel" id="cLabel">ผู้ได้รับรางวัล</p>
+          <div class="cname" id="cName"></div>
+          <p class="cwho" id="cWho"></p>
+          <p class="cpool" id="cPool"></p>
+        </div>
+      </div>
+
+      <canvas id="confetti"></canvas>
     </div>
-  </div>
 
-  <div class="status" id="status" hidden>
-    <p class="how" id="how">พิมพ์ในแชทว่า</p>
-    <div class="cmd" id="cmd"></div>
-    <div class="meta">
-      <span><b id="count">0</b> คนเข้าร่วม</span>
-      <span id="timer"></span>
-    </div>
-    <ul class="recent" id="recent"></ul>
-    <div class="proof" id="proof"></div>
-  </div>
-</div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const WINNER_SHOW_MS = 25000; // การ์ดผู้ชนะค้างบนจอกี่มิลลิวินาที
+      const INTRO_SECONDS = 3; // นับถอยหลังก่อนเริ่มเขย่าตู้ (0 = ไม่นับ)
+      const COLORS = [
+        "#FF6FA3",
+        "#7EE0C3",
+        "#8EC9FF",
+        "#FFD66B",
+        "#C9A7FF",
+        "#FF9E7A",
+      ];
+      const colorOf = (id) => {
+        let h = 0;
+        for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        return COLORS[h % COLORS.length];
+      };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-<script>
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const WINNER_SHOW_MS = 25000;
-let state = null, seenDraw = null, spinning = false, hideTicketTimer = null;
+      let state = null,
+        seenDraw = null,
+        playing = false,
+        playToken = 0,
+        hideTimer = null;
 
-function fmtLeft(iso) {
-  const ms = new Date(iso) - Date.now();
-  if (ms <= 0) return 'กำลังปิดรับ';
-  const s = Math.ceil(ms / 1000);
-  return `เหลือ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
+      // ตำแหน่งแคปซูลกองในโดม (หน่วย em ในโดมขนาด 18em)
+      const PILE = (() => {
+        const pts = [],
+          R = 9;
+        for (const y of [15.2, 13.2, 11.2, 9.2, 7.2]) {
+          const half = Math.sqrt(R * R - (y - 9) ** 2) - 1.6;
+          const n = Math.floor((half * 2) / 2.3) + 1;
+          const start = 9 - ((n - 1) * 2.3) / 2;
+          for (let i = 0; i < n; i++)
+            pts.push([
+              start + i * 2.3 + (Math.random() - 0.5) * 0.5,
+              y + (Math.random() - 0.5) * 0.4,
+              (Math.random() - 0.5) * 80,
+            ]);
+        }
+        return pts;
+      })();
 
-function renderStatus() {
-  const s = state;
-  const show = (s.phase === 'open' || s.phase === 'closed') && !spinning && !(s.lastDraw && !$('ticket').hidden);
-  $('status').hidden = !show;
-  if (!show) return;
-  if (s.phase === 'open') {
-    $('how').textContent = 'พิมพ์ในแชทว่า';
-    $('cmd').innerHTML = `<span>${esc(s.keyword)}</span> ชื่อในเกม`;
-    $('timer').textContent = s.closesAt ? fmtLeft(s.closesAt) : '';
-  } else {
-    $('how').textContent = 'ปิดรับชื่อแล้ว';
-    $('cmd').textContent = 'รอจับรางวัล';
-    $('timer').textContent = '';
-  }
-  $('count').textContent = s.count;
-  const latest = s.phase === 'open' ? s.entries.slice(0, 6) : [];
-  const html = latest.map((e) => `<li data-id="${esc(e.uniqueId)}">${esc(e.ign)}</li>`).join('');
-  if ($('recent').dataset.k !== html) { $('recent').innerHTML = html; $('recent').dataset.k = html; }
-  $('proof').innerHTML = (s.commitHash ? `รหัสยืนยัน <code>${esc(s.commitHash.slice(0, 16))}</code>` : '') +
-    (s.testMode ? ' <span class="test">โหมดทดสอบ</span>' : '');
-}
+      function syncCaps(n, animate) {
+        const layer = $("caps");
+        n = Math.min(n, PILE.length);
+        while (layer.children.length < n) {
+          const i = layer.children.length,
+            [x, y, r] = PILE[i];
+          const c = document.createElement("div");
+          c.className = "cap" + (animate && !reduce ? " drop" : "");
+          c.style.cssText = `left:${x - 1}em;top:${y - 1}em;--r:${r}deg;--c:${COLORS[i % COLORS.length]};--tx:${(Math.random() - 0.5) * 3}em;--ty:${-Math.random() * 3.5}em;--d:${-Math.random() * 0.3}s`;
+          c.addEventListener("animationend", () =>
+            c.classList.remove("drop", "settle"),
+          );
+          layer.appendChild(c);
+        }
+        while (layer.children.length > n) layer.lastChild.remove();
+      }
 
-// ย่อขนาดตัวอักษรให้ชื่อยาวแสดงครบ ไม่ถูกตัด
-function setReel(text) {
-  const el = $('reel');
-  el.textContent = text;
-  let size = 8;
-  el.style.fontSize = size + 'vmin';
-  while (el.scrollWidth > el.clientWidth && size > 3.5) { size -= 0.25; el.style.fontSize = size + 'vmin'; }
-}
+      // ย่อตัวอักษรให้ข้อความยาวแสดงครบ (หน่วยตามที่ส่งมา)
+      function fit(el, text, max, min, unit) {
+        el.textContent = text;
+        let size = max;
+        el.style.fontSize = size + unit;
+        while (el.scrollWidth > el.clientWidth && size > min) {
+          size -= max / 40;
+          el.style.fontSize = size + unit;
+        }
+      }
+      function screen(text, pop) {
+        const el = $("screen");
+        el.parentElement.style.fontSize = "";
+        el.textContent = text;
+        let size = 1.9;
+        el.style.fontSize = size + "em";
+        while (
+          el.offsetWidth > el.parentElement.clientWidth * 0.92 &&
+          size > 0.8
+        ) {
+          size -= 0.05;
+          el.style.fontSize = size + "em";
+        }
+        if (pop && !reduce) {
+          el.classList.remove("pop");
+          void el.offsetWidth;
+          el.classList.add("pop");
+        }
+      }
 
-function playDraw(d) {
-  clearTimeout(hideTicketTimer);
-  spinning = true;
-  renderStatus();
-  $('ticket').hidden = false;
-  $('round').textContent = d.round;
-  $('tLabel').textContent = 'กำลังจับรางวัล';
-  $('who').textContent = '';
-  $('pool').textContent = `จากผู้เข้าร่วม ${d.poolSize} คน`;
-  const reel = $('reel');
-  reel.classList.remove('landed');
+      const remainingOf = (s) =>
+        s.phase === "open" ? s.count : (s.remaining ?? 0);
 
-  const finish = () => {
-    spinning = false;
-    reel.classList.remove('spinning');
-    setReel(d.winner.ign);
-    void reel.offsetWidth; reel.classList.add('landed');
-    $('tLabel').textContent = 'ผู้ได้รับรางวัล';
-    $('who').textContent = `@${d.winner.uniqueId}`;
-    hideTicketTimer = setTimeout(() => { $('ticket').hidden = true; renderStatus(); }, WINNER_SHOW_MS);
-  };
-  // ชื่อที่หมุนเป็นแค่เอฟเฟกต์ ผู้ชนะถูกเลือกที่เซิร์ฟเวอร์ก่อนแอนิเมชันเริ่ม
-  const names = d.reel.length ? d.reel : [d.winner.ign];
-  if (reduce || names.length < 2) return finish();
-  const steps = 36;
-  reel.classList.add('spinning');
-  let i = 0;
-  const tick = () => {
-    if (i >= steps) return finish();
-    setReel(names[i % names.length]);
-    const p = i / steps;
-    i++;
-    setTimeout(tick, 45 + p * p * p * 420);
-  };
-  tick();
-}
+      function render() {
+        const s = state;
+        if (!s) return;
+        const active = s.phase === "open" || s.phase === "closed";
+        $("machine").classList.toggle("gone", !active && !playing);
+        if (!playing) syncCaps(remainingOf(s), true);
+        $("bubble").classList.toggle("gone", !active || playing);
+        if (playing) return;
+        if (s.phase === "open") {
+          $("how").textContent = "พิมพ์ในแชทว่า";
+          $("cmd").innerHTML =
+            `<span class="kw">${esc(s.keyword)}</span> ชื่อในเกม`;
+          $("timer").textContent = s.closesAt ? fmtLeft(s.closesAt) : "";
+          if ($("screen").textContent !== s.keyword) screen(s.keyword);
+        } else if (s.phase === "closed") {
+          $("how").textContent = "ปิดรับชื่อแล้ว";
+          $("cmd").textContent = "รอลุ้นกันนะ!";
+          $("timer").textContent = "";
+          if ($("screen").textContent !== "READY") screen("READY");
+        }
+        $("count").textContent = remainingOf(s);
+        const latest = s.phase === "open" ? s.entries.slice(0, 6) : [];
+        const html = latest
+          .map(
+            (e) => `<li style="--c:${colorOf(e.uniqueId)}">${esc(e.ign)}</li>`,
+          )
+          .join("");
+        if ($("recent").dataset.k !== html) {
+          $("recent").innerHTML = html;
+          $("recent").dataset.k = html;
+        }
+        $("proof").innerHTML =
+          (s.commitHash
+            ? `รหัสยืนยัน <code>${esc(s.commitHash.slice(0, 16))}</code>`
+            : "") + (s.testMode ? ' <span class="test">โหมดทดสอบ</span>' : "");
+      }
 
-function onState(s) {
-  state = s;
-  if (s.phase === 'idle') { $('ticket').hidden = true; seenDraw = null; }
-  if (s.lastDraw && s.lastDraw.id !== seenDraw) {
-    const first = !window.__ready; // เปิดหน้าใหม่ ไม่เล่นแอนิเมชันรอบเก่าซ้ำ
-    seenDraw = s.lastDraw.id;
-    if (!first) playDraw(s.lastDraw);
-  }
-  window.__ready = true;
-  renderStatus();
-}
+      function fmtLeft(iso) {
+        const ms = new Date(iso) - Date.now();
+        if (ms <= 0) return "กำลังปิดรับ";
+        const sec = Math.ceil(ms / 1000);
+        return `เหลือ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      }
 
-const ev = new EventSource('/events');
-ev.onmessage = (m) => onState(JSON.parse(m.data));
-setInterval(() => state && state.phase === 'open' && state.closesAt && renderStatus(), 500);
-</script>
-</body>
+      // ---------- คอนเฟตติ ----------
+      const cv = $("confetti"),
+        cx = cv.getContext("2d");
+      let parts = [],
+        raf = null;
+      function confetti(grand) {
+        if (reduce) return;
+        cv.width = innerWidth * devicePixelRatio;
+        cv.height = innerHeight * devicePixelRatio;
+        const n = grand ? 260 : 140,
+          ox = innerWidth / 2,
+          oy = innerHeight * 0.45;
+        const pal = grand
+          ? ["#FFE08A", "#F3B33D", "#FFFFFF", "#FF6FA3", "#FFD66B"]
+          : COLORS.concat("#FFFFFF");
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2,
+            v = 6 + Math.random() * (grand ? 14 : 10);
+          parts.push({
+            x: ox,
+            y: oy,
+            vx: Math.cos(a) * v,
+            vy: Math.sin(a) * v - 6,
+            s: 6 + Math.random() * 9,
+            r: Math.random() * 6,
+            vr: (Math.random() - 0.5) * 0.4,
+            c: pal[i % pal.length],
+            shape: i % 3,
+            life: 0,
+          });
+        }
+        if (!raf) raf = requestAnimationFrame(tick);
+      }
+      function tick() {
+        const d = devicePixelRatio;
+        cx.clearRect(0, 0, cv.width, cv.height);
+        parts = parts.filter((p) => p.life < 220 && p.y < innerHeight + 40);
+        for (const p of parts) {
+          p.life++;
+          p.vy += 0.32;
+          p.vx *= 0.985;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += p.vr;
+          cx.save();
+          cx.translate(p.x * d, p.y * d);
+          cx.rotate(p.r);
+          cx.fillStyle = p.c;
+          cx.globalAlpha = Math.min(1, (220 - p.life) / 40);
+          if (p.shape === 0)
+            cx.fillRect((-p.s * d) / 2, (-p.s * d) / 4, p.s * d, (p.s * d) / 2);
+          else if (p.shape === 1) {
+            cx.beginPath();
+            cx.arc(0, 0, (p.s * d) / 3, 0, Math.PI * 2);
+            cx.fill();
+          } else {
+            cx.beginPath();
+            for (let k = 0; k < 5; k++) {
+              const ang = (k * 4 * Math.PI) / 5;
+              cx.lineTo(
+                (Math.cos(ang) * p.s * d) / 2,
+                (Math.sin(ang) * p.s * d) / 2,
+              );
+            }
+            cx.fill();
+          }
+          cx.restore();
+        }
+        raf = parts.length
+          ? requestAnimationFrame(tick)
+          : (cx.clearRect(0, 0, cv.width, cv.height), null);
+      }
+
+      // ---------- ลำดับการจับรางวัล ----------
+      async function playDraw(d) {
+        const token = ++playToken;
+        const alive = () => token === playToken;
+        clearTimeout(hideTimer);
+        playing = true;
+        const prize = d.prize ?? d.round;
+        const grand = !!d.isGrand;
+        const machine = $("machine"),
+          dome = $("dome"),
+          knob = $("knob"),
+          fly = $("flycap");
+        $("reveal").classList.add("gone");
+        $("reveal").classList.remove("show");
+        fly.hidden = true;
+        machine.classList.remove("gone", "dim");
+        machine.classList.add("center");
+        render();
+
+        $("bTag").textContent = grand ? "รางวัลใหญ่!" : `รางวัลที่ ${prize}`;
+        $("bTag").className = "tag" + (grand ? " gold" : "");
+        $("bText").textContent = "กำลังจะเริ่มสุ่ม";
+        $("banner").classList.remove("gone");
+
+        if (!reduce) {
+          await wait(900);
+          if (!alive()) return;
+          // นับถอยหลังบนจอของตู้
+          for (let n = INTRO_SECONDS; n > 0; n--) {
+            screen(`เริ่มใน ${n}`, true);
+            await wait(1000);
+            if (!alive()) return;
+          }
+          // เขย่าตู้ + หมุนชื่อบนจอ (เป็นแค่เอฟเฟกต์ ผู้ชนะถูกเลือกที่เซิร์ฟเวอร์ไปแล้ว)
+          $("bText").textContent = "กำลังสุ่ม...";
+          dome.classList.add("shaking");
+          knob.classList.add("turning");
+          const names = d.reel.length ? d.reel : [d.winner.ign];
+          const steps = 34;
+          for (let i = 0; i < steps; i++) {
+            screen(names[i % names.length]);
+            const p = i / steps;
+            await wait(45 + p * p * p * 380);
+            if (!alive()) return;
+          }
+          dome.classList.remove("shaking");
+          knob.classList.remove("turning");
+          for (const c of $("caps").children) c.classList.add("settle");
+          screen("!!!", true);
+          // แคปซูลหล่นออกจากช่อง แล้วลอยมากลางจอ
+          const caps = $("caps");
+          if (caps.lastChild) caps.lastChild.remove();
+          const stage = $("stage").getBoundingClientRect(),
+            ch = $("chute").getBoundingClientRect();
+          const size = fly.offsetWidth || innerWidth * 0.06;
+          const sx = ch.left + ch.width / 2 - stage.left - size / 2,
+            sy = ch.top + ch.height / 2 - stage.top - size / 2;
+          const tx = stage.width / 2 - size / 2,
+            ty = stage.height * 0.47 - size / 2;
+          fly.style.setProperty(
+            "--c",
+            grand
+              ? "linear-gradient(135deg,#FFE08A,#F3B33D)"
+              : COLORS[Math.floor(Math.random() * COLORS.length)],
+          );
+          fly.querySelector(".top").style.background = "var(--c)";
+          fly.hidden = false;
+          fly.querySelector(".top").style.transform = fly.querySelector(
+            ".bot",
+          ).style.transform = "";
+          fly.querySelector(".top").style.opacity = fly.querySelector(
+            ".bot",
+          ).style.opacity = 1;
+          machine.classList.add("dim");
+          await fly.animate(
+            [
+              { transform: `translate(${sx}px, ${sy}px) scale(.6)` },
+              {
+                transform: `translate(${sx}px, ${sy + size * 0.5}px) scale(1)`,
+                offset: 0.25,
+              },
+              {
+                transform: `translate(${(sx + tx) / 2}px, ${Math.min(sy, ty) - size * 2}px) scale(3) rotate(220deg)`,
+                offset: 0.65,
+              },
+              {
+                transform: `translate(${tx}px, ${ty}px) scale(5) rotate(360deg)`,
+              },
+            ],
+            {
+              duration: 1300,
+              easing: "cubic-bezier(.45,0,.3,1)",
+              fill: "forwards",
+            },
+          ).finished;
+          if (!alive()) return;
+          $("bText").textContent = "ลุ้น...";
+          await fly.animate(
+            [
+              {
+                transform: `translate(${tx}px, ${ty}px) scale(5) rotate(0deg)`,
+              },
+              {
+                transform: `translate(${tx}px, ${ty}px) scale(5.3) rotate(-10deg)`,
+              },
+              {
+                transform: `translate(${tx}px, ${ty}px) scale(5.3) rotate(10deg)`,
+              },
+              {
+                transform: `translate(${tx}px, ${ty}px) scale(5) rotate(0deg)`,
+              },
+            ],
+            { duration: 700, iterations: 1, fill: "forwards" },
+          ).finished;
+          if (!alive()) return;
+          fly.querySelector(".top").animate(
+            [
+              { transform: "none", opacity: 1 },
+              { transform: "translateY(-160%) rotate(-35deg)", opacity: 0 },
+            ],
+            { duration: 550, easing: "ease-out", fill: "forwards" },
+          );
+          fly.querySelector(".bot").animate(
+            [
+              { transform: "none", opacity: 1 },
+              { transform: "translateY(160%) rotate(25deg)", opacity: 0 },
+            ],
+            { duration: 550, easing: "ease-out", fill: "forwards" },
+          );
+        } else {
+          machine.classList.add("dim");
+        }
+
+        // เปิดการ์ดผู้ชนะ
+        $("bText").textContent = "ยินดีด้วย!";
+        $("cTag").textContent = grand ? "👑 รางวัลใหญ่" : `รางวัลที่ ${prize}`;
+        $("cTag").className = "tag" + (grand ? " gold" : "");
+        $("card").classList.toggle("gold", grand);
+        $("rays").style.display = grand ? "" : "none";
+        $("cLabel").textContent = grand
+          ? "ผู้ได้รับรางวัลใหญ่"
+          : "ผู้ได้รับรางวัล";
+        $("cWho").textContent = `@${d.winner.uniqueId}`;
+        $("cPool").textContent =
+          `จากผู้เข้าร่วม ${d.poolSize} คน` +
+          (d.total ? ` (จับครั้งที่ ${d.round} จาก ${d.total})` : "");
+        $("reveal").classList.remove("gone");
+        $("reveal").classList.add("show");
+        fit($("cName"), d.winner.ign, 9, 3.6, "vmin");
+        screen(d.winner.ign);
+        confetti(grand);
+        if (grand) setTimeout(() => alive() && confetti(true), 700);
+
+        hideTimer = setTimeout(() => {
+          if (!alive()) return;
+          $("reveal").classList.add("gone");
+          $("reveal").classList.remove("show");
+          $("banner").classList.add("gone");
+          fly.hidden = true;
+          machine.classList.remove("center", "dim");
+          playing = false;
+          render();
+        }, WINNER_SHOW_MS);
+      }
+
+      function onState(s) {
+        state = s;
+        if (s.phase === "idle") {
+          playToken++;
+          playing = false;
+          clearTimeout(hideTimer);
+          ["reveal", "banner"].forEach((id) => $(id).classList.add("gone"));
+          $("flycap").hidden = true;
+          $("machine").classList.remove("center", "dim");
+          syncCaps(0);
+          seenDraw = null;
+        }
+        if (s.lastDraw && s.lastDraw.id !== seenDraw) {
+          const first = !window.__ready; // เปิดหน้าใหม่ ไม่เล่นแอนิเมชันรอบเก่าซ้ำ
+          seenDraw = s.lastDraw.id;
+          if (!first) playDraw(s.lastDraw);
+        }
+        if (!window.__ready) syncCaps(remainingOf(s), false);
+        window.__ready = true;
+        render();
+      }
+
+      const ev = new EventSource("/events");
+      ev.onmessage = (m) => onState(JSON.parse(m.data));
+      setInterval(
+        () =>
+          state &&
+          state.phase === "open" &&
+          state.closesAt &&
+          !playing &&
+          ($("timer").textContent = fmtLeft(state.closesAt)),
+        500,
+      );
+    </script>
+  </body>
 </html>

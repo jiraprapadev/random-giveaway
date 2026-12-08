@@ -79,35 +79,91 @@ function parseJoin(comment) {
   return { ign };
 }
 
-function handleChat(user, comment) {
-  if (S.phase !== "open") return;
-  const parsed = parseJoin(comment);
-  if (!parsed) return;
-  const uniqueId = user.uniqueId;
-  const nickname = user.nickname || uniqueId;
-  if (parsed.error) return addLog("reject", `@${uniqueId}: ${parsed.error}`);
+// แชทล่าสุดทุกข้อความ ใช้ตรวจว่าแชทเข้ามาถึงเครื่องจริงไหม
+const chatFeed = [];
+let chatCount = 0,
+  lastChatAt = null;
+function noteChat(user, comment, result) {
+  chatCount++;
+  lastChatAt = now();
+  chatFeed.unshift({
+    at: lastChatAt,
+    uniqueId: user.uniqueId,
+    comment: String(comment ?? "").slice(0, 120),
+    result,
+  });
+  chatFeed.length = Math.min(chatFeed.length, 30);
+}
 
+// ข้อความที่มีคำสั่งอยู่แต่พิมพ์ผิดรูปแบบ เช่น "!joinName", "! join Name", "อยากได้ !join Name"
+function nearMiss(comment) {
+  const t = String(comment || "")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  const kw = S.keyword.toLowerCase().replace(/\s+/g, "");
+  return t.includes(kw) || t.includes(kw.replace(/^!/, "") + "");
+}
+
+function handleChat(user, comment) {
+  const result = judgeChat(user, comment);
+  noteChat(user, comment, result);
+  broadcast();
+}
+
+// ตัดสินข้อความหนึ่งข้อความ แล้วคืนป้ายผลลัพธ์สำหรับกล่อง "แชทที่เข้ามา"
+// ok: true = นับ/อัปเดตสิทธิ์ (สีเขียว), false = ไม่นับ (สีส้ม), ไม่มีป้าย = แชทธรรมดา
+function judgeChat(user, comment) {
+  const parsed = parseJoin(comment);
+  const uniqueId = user.uniqueId;
+  if (!parsed) {
+    if (S.phase === "open" && nearMiss(comment)) {
+      return {
+        ok: false,
+        text: `ไม่นับ: ต้องขึ้นต้นด้วย ${S.keyword} แล้วเว้นวรรค 1 ครั้ง`,
+      };
+    }
+    return null;
+  }
+  if (S.phase !== "open") {
+    addLog("reject", `@${uniqueId} พิมพ์ ${S.keyword} แต่ยังไม่ได้เปิดรับชื่อ`);
+    return {
+      ok: false,
+      text:
+        S.phase === "idle" || S.phase === "revealed"
+          ? 'ไม่นับ: ยังไม่ได้กด "เปิดรับชื่อ"'
+          : "ไม่นับ: ปิดรับชื่อแล้ว",
+    };
+  }
+  if (parsed.error) {
+    addLog("reject", `@${uniqueId}: ${parsed.error}`);
+    return { ok: false, text: `ไม่นับ: ${parsed.error}` };
+  }
   const key = normIgn(parsed.ign);
   const owner = S.ignOwner.get(key);
   if (owner && owner !== uniqueId) {
-    return addLog(
-      "reject",
-      `@${uniqueId}: ชื่อ "${parsed.ign}" มี @${owner} ใช้แล้ว`,
-    );
+    addLog("reject", `@${uniqueId}: ชื่อ "${parsed.ign}" มี @${owner} ใช้แล้ว`);
+    return { ok: false, text: `ไม่นับ: ชื่อนี้ @${owner} ใช้แล้ว` };
   }
   const prev = S.entries.get(uniqueId);
   if (prev) {
-    if (normIgn(prev.ign) === key) return; // พิมพ์ซ้ำ ไม่มีผล (1 บัญชี = 1 สิทธิ์)
+    if (normIgn(prev.ign) === key)
+      return { ok: null, text: "ซ้ำ: เข้าร่วมแล้ว ไม่เพิ่มสิทธิ์" }; // 1 บัญชี = 1 สิทธิ์
     S.ignOwner.delete(normIgn(prev.ign));
+    const old = prev.ign;
     prev.ign = parsed.ign;
     S.ignOwner.set(key, uniqueId);
     addLog("update", `@${uniqueId} เปลี่ยนชื่อเป็น ${parsed.ign}`);
-  } else {
-    S.entries.set(uniqueId, { uniqueId, nickname, ign: parsed.ign, at: now() });
-    S.ignOwner.set(key, uniqueId);
-    addLog("join", `@${uniqueId} เข้าร่วมด้วยชื่อ ${parsed.ign}`);
+    return { ok: true, text: `เปลี่ยนชื่อจาก ${old}` };
   }
-  broadcast();
+  S.entries.set(uniqueId, {
+    uniqueId,
+    nickname: user.nickname || uniqueId,
+    ign: parsed.ign,
+    at: now(),
+  });
+  S.ignOwner.set(key, uniqueId);
+  addLog("join", `@${uniqueId} เข้าร่วมด้วยชื่อ ${parsed.ign}`);
+  return { ok: true, text: `เข้าร่วมแล้ว: ${parsed.ign}` };
 }
 
 // ---------- ขั้นตอนการสุ่ม ----------
@@ -324,10 +380,15 @@ function testChat({ uniqueId, nickname, comment }) {
 }
 
 // ---------- TikTok LIVE ----------
+// รับได้ทั้ง "name", "@name", "https://www.tiktok.com/@name" และ "https://www.tiktok.com/@name/live?..."
+function cleanUsername(input) {
+  const t = String(input || "").trim();
+  const m = t.match(/tiktok\.com\/@([^/?#\s]+)/i);
+  return (m ? m[1] : t).replace(/^@/, "").trim();
+}
+
 async function connectLive(username) {
-  const u = String(username || "")
-    .trim()
-    .replace(/^@/, "");
+  const u = cleanUsername(username);
   if (!u) throw new Error("ใส่ชื่อผู้ใช้ TikTok ก่อน");
   if (conn) {
     try {
@@ -338,10 +399,12 @@ async function connectLive(username) {
   broadcast();
   // processInitialData: false ไม่นับแชทเก่าที่เกิดก่อนเชื่อมต่อ
   conn = new TikTokLiveConnection(u, { processInitialData: false });
-  conn.on(
-    WebcastEvent.CHAT,
-    (d) => d?.user?.uniqueId && handleChat(d.user, d.comment),
-  );
+  conn.on(WebcastEvent.CHAT, (d) => {
+    if (!d?.user?.uniqueId) return;
+    if (process.env.DEBUG_CHAT)
+      console.log(`[แชท] @${d.user.uniqueId}: ${d.comment}`);
+    handleChat(d.user, d.comment);
+  });
   conn.on(ControlEvent.DISCONNECTED, () => {
     S.live.status = "offline";
     addLog("info", "หลุดจาก LIVE");
@@ -355,7 +418,9 @@ async function connectLive(username) {
   try {
     await conn.connect();
     S.live.status = "online";
+    S.live.connectedAt = now();
     addLog("info", `เชื่อมต่อ LIVE ของ @${u} แล้ว`);
+    console.log(`เชื่อมต่อ LIVE ของ @${u} แล้ว รอแชท...`);
   } catch (err) {
     S.live.status = "offline";
     S.live.error =
@@ -377,6 +442,7 @@ function snapshot() {
     live: S.live,
     phase: S.phase,
     keyword: S.keyword,
+    chat: { count: chatCount, lastAt: lastChatAt, feed: chatFeed },
     openedAt: S.openedAt,
     closesAt: S.closesAt,
     closedAt: S.closedAt,

@@ -337,6 +337,9 @@
       .log .remove {
         color: var(--danger);
       }
+      .log .dup {
+        color: var(--muted);
+      }
       .banner {
         background: var(--ticket);
         color: var(--ticket-ink);
@@ -371,7 +374,10 @@
         <ol class="steps">
           <li class="step" id="s1">
             <h2>เชื่อมต่อ LIVE</h2>
-            <p>ใส่ชื่อผู้ใช้ TikTok ของช่องที่กำลัง LIVE อยู่</p>
+            <p>
+              ใส่ชื่อผู้ใช้ หรือวางลิงก์โปรไฟล์ / ลิงก์ไลฟ์ของช่องที่กำลัง LIVE
+              อยู่
+            </p>
             <div class="row">
               <label
                 >ชื่อผู้ใช้
@@ -499,6 +505,11 @@
               <tbody id="rows"></tbody>
             </table>
           </div>
+        </section>
+        <section class="panel">
+          <h2>แชทที่เข้ามา <small id="chatStat">ยังไม่มีแชท</small></h2>
+          <p class="empty" id="chatHint" style="margin: 0 0 8px"></p>
+          <ul class="log" id="chatFeed"></ul>
         </section>
         <section class="panel">
           <h2>บันทึกเหตุการณ์</h2>
@@ -694,6 +705,29 @@
               .join("")
           : '<li class="empty" style="background:none;border:0;padding:0;color:var(--muted)">ยังไม่ได้จับรางวัล</li>';
         renderRows();
+        const ch = s.chat || { count: 0, feed: [] };
+        $("chatStat").textContent = ch.count
+          ? `${ch.count} ข้อความ ล่าสุด ${t(ch.lastAt)}`
+          : "ยังไม่มีแชท";
+        const since = live.connectedAt
+          ? (Date.now() - new Date(live.connectedAt)) / 1000
+          : 0;
+        $("chatHint").textContent =
+          live.status !== "online" && !ch.count
+            ? "เชื่อมต่อ LIVE ก่อน แล้วแชทจะขึ้นที่นี่ทุกข้อความ"
+            : live.status === "online" && !ch.count && since > 60
+              ? "เชื่อมต่อแล้วเกิน 1 นาทีแต่ยังไม่มีแชทเข้ามา ลองพิมพ์อะไรก็ได้ในไลฟ์ ถ้ายังไม่ขึ้น ให้กดตัดการเชื่อมต่อแล้วเชื่อมใหม่"
+              : live.status === "online" && !ch.count
+                ? "เชื่อมต่อแล้ว ลองพิมพ์อะไรก็ได้ในแชทไลฟ์ ควรขึ้นที่นี่ภายในไม่กี่วินาที"
+                : p !== "open"
+                  ? `แชทเข้ามาปกติ แต่ตอนนี้ยังไม่นับ ${s.keyword} จนกว่าจะกด "เปิดรับชื่อ"`
+                  : "";
+        $("chatFeed").innerHTML = ch.feed
+          .map(
+            (c) =>
+              `<li><time>${t(c.at)}</time><span><b>@${esc(c.uniqueId)}</b> ${esc(c.comment)}${c.result ? ` <span class="${c.result.ok ? "win" : c.result.ok === false ? "reject" : "dup"}">(${esc(c.result.text)})</span>` : ""}</span></li>`,
+          )
+          .join("");
         $("log").innerHTML = s.log
           .map(
             (l) =>

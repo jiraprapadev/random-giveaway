@@ -40,18 +40,64 @@ export const SCRIPT = [
   ["chat_only", "ไลฟ์สนุกมากครับ", "แชทธรรมดา"],
 ];
 
-async function main() {
-  const open = await post("/api/open", { keyword: "!join", minutes: 0 });
-  if (!open.ok)
-    console.log("เปิดรับชื่อไม่ได้:", open.error, "(ใช้รอบที่เปิดอยู่ต่อ)");
-  for (const [uniqueId, comment, note] of SCRIPT) {
+// แชทที่เข้ามาก่อนกด "เปิดรับชื่อ": ระบบจะแสดงในกล่อง "แชทที่เข้ามา" แต่ยังไม่นับ
+export const BEFORE_OPEN = [
+  ["early_bird", "สวัสดีครับ มาแล้ว", "ทักทายก่อนเริ่ม"],
+  ["early_bird", "!join EarlyBird", "พิมพ์ !join ก่อนเปิดรับ (ไม่นับ)"],
+  ["nong_fah", "เริ่มแจกยังคะ", "ถามในแชท"],
+];
+
+async function send(list) {
+  for (const [uniqueId, comment, note] of list) {
     const r = await post("/api/test-chat", { uniqueId, comment });
     console.log(
       `@${uniqueId.padEnd(12)} ${JSON.stringify(comment).padEnd(52)} ${note}${r.ok ? "" : "  ! " + r.error}`,
     );
     await sleep(DELAY);
   }
-  console.log('\nเสร็จแล้ว ดูผลที่ช่อง "บันทึกเหตุการณ์" ในแผงควบคุม');
+}
+
+async function main() {
+  const st = await fetchPhase();
+  if (st === "idle" || st === "revealed") {
+    console.log("-- แชทก่อนเปิดรับชื่อ --");
+    await send(BEFORE_OPEN);
+    const open = await post("/api/open", { keyword: "!join", minutes: 0 });
+    if (!open.ok) console.log("เปิดรับชื่อไม่ได้:", open.error);
+    else console.log("\n-- เปิดรับชื่อแล้ว --");
+    await sleep(DELAY);
+  } else if (st !== "open") {
+    console.log(
+      'รอบนี้ปิดรับชื่อไปแล้ว กด "เปิดเผยผล" หรือ "เริ่มรอบใหม่" ในแผงควบคุมก่อน แล้วรันใหม่',
+    );
+    return;
+  }
+  await send(SCRIPT);
+  console.log(
+    '\nเสร็จแล้ว ดูผลที่กล่อง "แชทที่เข้ามา" และ "บันทึกเหตุการณ์" ในแผงควบคุม',
+  );
+}
+
+// อ่านสถานะรอบปัจจุบันจากเซิร์ฟเวอร์ (ข้อความแรกของ /events)
+async function fetchPhase() {
+  const ctrl = new AbortController();
+  try {
+    const res = await fetch(BASE + "/events", { signal: ctrl.signal });
+    const reader = res.body.getReader();
+    let buf = "";
+    while (!buf.includes("\n\n")) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += new TextDecoder().decode(value);
+    }
+    return JSON.parse(buf.slice(buf.indexOf("data: ") + 6, buf.indexOf("\n\n")))
+      .phase;
+  } catch {
+    console.log("ติดต่อเซิร์ฟเวอร์ไม่ได้ ให้รัน npm start ไว้ก่อน");
+    process.exit(1);
+  } finally {
+    ctrl.abort();
+  }
 }
 // เทียบแบบนี้ถึงจะใช้ได้บน Windows (C:\...) และในโฟลเดอร์ที่มีช่องว่างหรือภาษาไทย
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
